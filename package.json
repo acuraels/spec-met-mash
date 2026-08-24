@@ -10,6 +10,7 @@
     "dev": "npm run dev --workspace @spec-met-mash/frontend",
     "build": "npm run build --workspace @spec-met-mash/frontend",
     "preview": "npm run preview --workspace @spec-met-mash/frontend",
-    "check": "npm run check --workspace @spec-met-mash/frontend"
+    "check": "npm run check --workspace @spec-met-mash/frontend",
+    "verify:preview": "node scripts/verify-pages-build.mjs"
   }
 }
