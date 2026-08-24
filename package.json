@@ -1,0 +1,15 @@
+{
+  "name": "spec-met-mash",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @spec-met-mash/frontend",
+    "build": "npm run build --workspace @spec-met-mash/frontend",
+    "preview": "npm run preview --workspace @spec-met-mash/frontend",
+    "check": "npm run check --workspace @spec-met-mash/frontend"
+  }
+}
