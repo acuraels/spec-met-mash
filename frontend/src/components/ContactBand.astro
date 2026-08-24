@@ -1,0 +1,18 @@
+---
+import { siteConfig } from '../config/site';
+import { withBase } from '../lib/paths';
+---
+
+<section class="contact-band">
+  <div class="shell contact-band-inner">
+    <div>
+      <p class="eyebrow light">Запросить условия поставки</p>
+      <h2>Нужна конкретная позиция?</h2>
+      <p>Сообщите наименование, размер, марку стали и требуемый объём менеджеру.</p>
+    </div>
+    <div class="contact-band-actions">
+      <a class="button button-accent" href={siteConfig.phoneHref}>{siteConfig.phone}</a>
+      <a class="button button-outline-light" href={withBase('contacts/')}>Все контакты</a>
+    </div>
+  </div>
+</section>

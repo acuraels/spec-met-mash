@@ -1,0 +1,231 @@
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import * as XLSX from 'xlsx';
+import { z } from 'zod';
+import { compactText, createSlug, normalizeSearch } from './normalize';
+import type { Catalog, CatalogCategory, CatalogLot, CatalogProduct } from './types';
+
+const cellSchema = z.union([z.string(), z.number(), z.date(), z.null(), z.undefined()]);
+const rowSchema = z.array(cellSchema).max(32);
+
+const categoryDefinitions = [
+  { match: 'трубы котельные', name: 'Котельные трубы', slug: 'kotelnye-truby' },
+  { match: 'трубы бесшовные', name: 'Бесшовные трубы', slug: 'besshovnye-truby' },
+  { match: 'лист', name: 'Листовой прокат', slug: 'listovoy-prokat' },
+  { match: 'балка', name: 'Сортовой металлопрокат', slug: 'sortovoy-metalloprokat' },
+  { match: 'краны шаровые', name: 'Краны и клапаны', slug: 'krany-i-klapany' },
+  { match: 'гидроцилинд', name: 'Промышленное оборудование', slug: 'oborudovanie' },
+  { match: 'сварочные материалы', name: 'Сварочные материалы', slug: 'svarochnye-materialy' },
+] as const;
+
+type CategoryDefinition = (typeof categoryDefinitions)[number];
+
+type ParsedRow = {
+  name: string;
+  category: CategoryDefinition;
+  lot: CatalogLot;
+};
+
+export function parseExcelCatalog(filePath: string): Catalog {
+  const workbook = XLSX.read(readFileSync(filePath), { cellDates: true });
+  const sheetName = workbook.SheetNames[0];
+
+  if (!sheetName) {
+    throw new Error(`Catalog error: workbook ${basename(filePath)} has no sheets.`);
+  }
+
+  const sheet = workbook.Sheets[sheetName];
+  const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    defval: null,
+    raw: false,
+  });
+
+  const rows: ParsedRow[] = [];
+  let currentCategory: CategoryDefinition | null = null;
+
+  rawRows.forEach((rawRow, index) => {
+    const parsed = rowSchema.safeParse(rawRow);
+
+    if (!parsed.success) {
+      throw new Error(
+        `Catalog error: sheet "${sheetName}", row ${index + 1} has unsupported cell data.`,
+      );
+    }
+
+    const values = parsed.data.map(cellText);
+    const firstCell = compactText(values[0] ?? '');
+    const quantityHeader = normalizeSearch(values[1] ?? '');
+    const priceHeader = normalizeSearch(values[3] ?? '');
+
+    if (/колич/.test(quantityHeader) && /цена/.test(priceHeader)) {
+      currentCategory = findCategory(firstCell);
+
+      if (!currentCategory) {
+        throw new Error(
+          `Catalog error: sheet "${sheetName}", row ${index + 1}: unknown category "${firstCell}".`,
+        );
+      }
+
+      return;
+    }
+
+    if (!currentCategory || !firstCell) {
+      return;
+    }
+
+    const quantity = compactText(values[1] ?? '');
+    const length = compactText(values[2] ?? '');
+    const priceText = compactText(values[3] ?? '');
+    const location = compactText(values[4] ?? '');
+    const note = compactText(values[5] ?? '');
+
+    if (!quantity && !length && !priceText && !location && !note) {
+      return;
+    }
+
+    rows.push({
+      name: firstCell,
+      category: currentCategory,
+      lot: {
+        row: index + 1,
+        quantity,
+        length,
+        price: parsePrice(priceText),
+        priceText,
+        priceUnit: inferPriceUnit(priceText, currentCategory.slug),
+        location,
+        note,
+      },
+    });
+  });
+
+  if (rows.length === 0) {
+    throw new Error(`Catalog error: sheet "${sheetName}" does not contain product rows.`);
+  }
+
+  const products = groupProducts(rows);
+  const categories = buildCategories(products);
+
+  return {
+    products,
+    categories,
+    sourceFile: basename(filePath),
+    updatedLabel: 'август 2026',
+    sheetName,
+  };
+}
+
+function cellText(value: z.infer<typeof cellSchema>): string {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) return value.toISOString();
+  return String(value);
+}
+
+function findCategory(value: string): CategoryDefinition | null {
+  const normalized = normalizeSearch(value);
+  return categoryDefinitions.find(({ match }) => normalized.includes(match)) ?? null;
+}
+
+function parsePrice(value: string): number | null {
+  const match = value.match(/[\d][\d\s,.]*/);
+  if (!match) return null;
+
+  const numeric = match[0].replace(/\s/g, '').replace(/,/g, '');
+  const price = Number(numeric);
+  return Number.isFinite(price) ? Math.round(price) : null;
+}
+
+function inferPriceUnit(value: string, categorySlug: string): CatalogLot['priceUnit'] {
+  if (/шт/i.test(value) || categorySlug === 'krany-i-klapany') return 'piece';
+  if (/тонн|ндс|налич/i.test(value) || categorySlug !== 'oborudovanie') return 'ton';
+  return 'other';
+}
+
+function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
+  const groups = new Map<string, ParsedRow[]>();
+
+  rows.forEach((row) => {
+    const key = `${row.category.slug}:${normalizeSearch(row.name)}`;
+    const group = groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key, group);
+  });
+
+  const usedSlugs = new Set<string>();
+
+  return [...groups.entries()].map(([key, group]) => {
+    const first = group[0];
+    let slug = createSlug(first.name) || `product-${first.lot.row}`;
+
+    if (usedSlugs.has(slug)) {
+      slug = `${slug}-${stableHash(key)}`;
+    }
+    usedSlugs.add(slug);
+
+    const lots = group.map(({ lot }) => lot);
+    const prices = lots.flatMap(({ price }) => (price === null ? [] : [price]));
+    const size = extractSize(first.name);
+    const steelGrade = extractSteelGrade(first.name);
+    const standards = extractStandards(first.name);
+
+    return {
+      id: `${first.category.slug}-${first.lot.row}`,
+      slug,
+      name: first.name,
+      category: first.category.name,
+      categorySlug: first.category.slug,
+      size,
+      steelGrade,
+      standards,
+      searchText: normalizeSearch([
+        first.name,
+        first.category.name,
+        size,
+        steelGrade,
+        ...standards,
+        ...lots.flatMap(({ quantity, length, location, note }) => [quantity, length, location, note]),
+      ].join(' ')),
+      priceMin: prices.length ? Math.min(...prices) : null,
+      priceMax: prices.length ? Math.max(...prices) : null,
+      lots,
+    } satisfies CatalogProduct;
+  });
+}
+
+function extractSize(value: string): string {
+  const match = value.match(/(\d+(?:[.,]\d+)?)\s*[xх×*]\s*(\d+(?:[.,]\d+)?)/i);
+  return match ? `${match[1].replace(',', '.')}×${match[2].replace(',', '.')}` : '';
+}
+
+function extractSteelGrade(value: string): string {
+  const explicit = value.match(/(?:ст(?:аль)?\.?\s*)([0-9А-ЯA-Z-]{2,})/i);
+  if (explicit) return explicit[1].toUpperCase();
+
+  const alloy = value.match(/\b(?:09Г2С|10Х2М-ВД|12Х1МФ|12Х18Н1[02]Т|15ГС|15Х1М1Ф|20К)\b/i);
+  return alloy?.[0].toUpperCase() ?? '';
+}
+
+function extractStandards(value: string): string[] {
+  const matches = value.match(/(?:ГОСТ|ТУ|ОСТ)\s*-?\s*[0-9А-ЯA-ZР./-]+/gi) ?? [];
+  return [...new Set(matches.map((match) => compactText(match).toUpperCase()))];
+}
+
+function buildCategories(products: CatalogProduct[]): CatalogCategory[] {
+  return categoryDefinitions
+    .map(({ name, slug }) => ({
+      name,
+      slug,
+      count: products.filter((product) => product.categorySlug === slug).length,
+    }))
+    .filter(({ count }) => count > 0);
+}
+
+function stableHash(value: string): string {
+  let hash = 2166136261;
+  for (const character of value) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36).slice(0, 6);
+}

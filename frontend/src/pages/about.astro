@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ContactBand from '../components/ContactBand.astro';
+import { siteConfig } from '../config/site';
+import { withBase } from '../lib/paths';
+---
+
+<BaseLayout title={`О компании — ${siteConfig.name}`} description={`${siteConfig.legalName}: поставка металлопроката и металлопродукции по регионам России.`}>
+  <Breadcrumbs items={[{ label: 'О компании' }]} />
+  <header class="page-header shell narrow-header"><div><p class="eyebrow">О компании</p><h1>Поставка металлопроката для предприятий</h1><p>{siteConfig.legalName} занимается поставкой трубной продукции, листового и сортового металлопроката.</p></div></header>
+  <section class="about-intro"><div class="about-image"><img src={withBase('slide2.jpg')} alt="Склад и производство металлопроката" /></div><div class="about-copy"><p class="eyebrow">СПЕЦМЕТМАШ</p><h2>По существу, без лишней сложности</h2><p>Основная задача компании — помочь заказчику получить требуемую позицию металлопроката с понятными характеристиками и согласованными условиями поставки.</p><p>Поставки выполняются со склада в Свердловской области и в различные регионы России. Для подбора можно использовать размер, марку стали, ГОСТ или ТУ.</p><a class="button button-dark" href={withBase('catalog/')}>Посмотреть каталог</a></div></section>
+  <section class="section-pad values-section"><div class="shell"><div class="section-heading"><p class="eyebrow">Преимущества</p><h2>Организация поставки</h2></div><div class="values-grid"><article><span>01</span><h3>Быстрая отгрузка</h3><p>Оперативная работа менеджеров и согласование заказа.</p></article><article><span>02</span><h3>Складской ассортимент</h3><p>Наличие, количество и место хранения указаны в каталоге.</p></article><article><span>03</span><h3>Подъезд транспорта</h3><p>Удобный подъезд для большегрузного автотранспорта.</p></article><article><span>04</span><h3>Индивидуальный подход</h3><p>Условия и возможная отсрочка платежа обсуждаются отдельно.</p></article></div></div></section>
+  <ContactBand />
+</BaseLayout>

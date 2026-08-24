@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CatalogSearch from '../../components/islands/CatalogSearch';
+import ContactBand from '../../components/ContactBand.astro';
+import { catalog } from '../../data/catalog';
+import { formatPriceRange } from '../../lib/format';
+import { siteConfig } from '../../config/site';
+import { withBase } from '../../lib/paths';
+
+const searchProducts = catalog.products.map((product) => ({
+  slug: product.slug,
+  name: product.name,
+  category: product.category,
+  categorySlug: product.categorySlug,
+  size: product.size,
+  steelGrade: product.steelGrade,
+  standards: product.standards,
+  searchText: product.searchText,
+  price: formatPriceRange(product.priceMin, product.priceMax),
+  quantity: [...new Set(product.lots.map(({ quantity }) => quantity).filter(Boolean))].slice(0, 2).join(' / '),
+  location: [...new Set(product.lots.map(({ location }) => location).filter(Boolean))].slice(0, 2).join(' / '),
+}));
+---
+
+<BaseLayout title={`Каталог металлопроката — ${siteConfig.name}`} description={`Каталог ${siteConfig.name}: ${catalog.products.length} позиций с ценами и характеристиками.`}>
+  <Breadcrumbs items={[{ label: 'Каталог' }]} />
+  <header class="page-header shell">
+    <div><p class="eyebrow">Прайс-лист · {catalog.updatedLabel}</p><h1>Каталог металлопроката</h1><p>Поиск по размеру, марке стали, ГОСТ/ТУ и другим характеристикам. Цены и количество загружены из текущего прайс-листа.</p></div>
+    <a class="button button-dark" href={withBase(siteConfig.priceFile)} download>Скачать Excel-прайс</a>
+  </header>
+  <section class="catalog-summary"><div class="shell catalog-summary-inner"><span><strong>{catalog.products.length}</strong> позиций</span><span><strong>{catalog.categories.length}</strong> разделов</span><span><strong>{catalog.updatedLabel}</strong> актуальность</span></div></section>
+  <div class="shell catalog-page" id="catalog"><CatalogSearch client:load products={searchProducts} categories={catalog.categories} baseUrl={import.meta.env.BASE_URL} /></div>
+  <ContactBand />
+</BaseLayout>

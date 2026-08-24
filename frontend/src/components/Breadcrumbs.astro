@@ -1,0 +1,18 @@
+---
+import { withBase } from '../lib/paths';
+
+type Item = { label: string; href?: string };
+interface Props { items: Item[] }
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumbs shell" aria-label="Хлебные крошки">
+  <ol>
+    <li><a href={withBase('')}>Главная</a></li>
+    {items.map((item) => (
+      <li>
+        {item.href ? <a href={withBase(item.href)}>{item.label}</a> : <span aria-current="page">{item.label}</span>}
+      </li>
+    ))}
+  </ol>
+</nav>

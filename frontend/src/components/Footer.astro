@@ -1,0 +1,30 @@
+---
+import { siteConfig } from '../config/site';
+import { withBase } from '../lib/paths';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="shell footer-main">
+    <div class="footer-brand">
+      <strong>{siteConfig.name}</strong>
+      <p>{siteConfig.description}</p>
+    </div>
+    <nav class="footer-nav" aria-label="Навигация в подвале">
+      <a href={withBase('catalog/')}>Каталог</a>
+      <a href={withBase('about/')}>О компании</a>
+      <a href={withBase('contacts/')}>Контакты</a>
+      <a href={withBase(siteConfig.priceFile)} download>Скачать прайс</a>
+    </nav>
+    <div class="footer-contacts">
+      <a href={siteConfig.phoneHref}>{siteConfig.phone}</a>
+      <a href={siteConfig.emailHref}>{siteConfig.email}</a>
+      <p>{siteConfig.address}</p>
+    </div>
+  </div>
+  <div class="shell footer-bottom">
+    <span>© {year} {siteConfig.legalName}</span>
+    <span>Информация на сайте не является публичной офертой</span>
+  </div>
+</footer>

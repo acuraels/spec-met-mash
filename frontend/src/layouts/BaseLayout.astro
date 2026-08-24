@@ -1,16 +1,37 @@
 ---
 import '../styles/global.css';
 import { siteConfig } from '../config/site';
+import HeaderNav from '../components/islands/HeaderNav';
+import Footer from '../components/Footer.astro';
 
 interface Props {
   title?: string;
   description?: string;
+  image?: string;
 }
 
 const {
-  title = siteConfig.name,
+  title = `${siteConfig.name} — металлопрокат и трубная продукция`,
   description = siteConfig.description,
+  image = `${import.meta.env.BASE_URL}slide1.jpg`,
 } = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const organizationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: siteConfig.legalName,
+  url: Astro.site?.toString(),
+  telephone: siteConfig.phone,
+  email: siteConfig.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'ул. Транспортников, 56',
+    addressLocality: 'Березовский',
+    addressRegion: 'Свердловская область',
+    addressCountry: 'RU',
+  },
+};
 ---
 
 <!doctype html>
@@ -20,9 +41,30 @@ const {
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#0b0c0d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(image, Astro.site)} />
+    <link rel="canonical" href={canonical} />
     <title>{title}</title>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
   </head>
   <body>
-    <slot />
+    <a class="skip-link" href="#content">К содержимому</a>
+    <HeaderNav
+      client:load
+      baseUrl={import.meta.env.BASE_URL}
+      currentPath={Astro.url.pathname}
+      phone={siteConfig.phone}
+      phoneHref={siteConfig.phoneHref}
+      email={siteConfig.email}
+      emailHref={siteConfig.emailHref}
+      region={siteConfig.region}
+    />
+    <main id="content">
+      <slot />
+    </main>
+    <Footer />
   </body>
 </html>

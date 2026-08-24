@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { siteConfig } from '../config/site';
+import { withBase } from '../lib/paths';
+const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(siteConfig.address)}`;
+---
+
+<BaseLayout title={`Контакты — ${siteConfig.name}`} description={`Контакты ${siteConfig.legalName}: ${siteConfig.phone}, ${siteConfig.email}, ${siteConfig.address}.`}>
+  <Breadcrumbs items={[{ label: 'Контакты' }]} />
+  <header class="page-header shell narrow-header"><div><p class="eyebrow">Связаться с нами</p><h1>Контакты</h1><p>Для запроса укажите наименование продукции, размер, марку стали и требуемый объём.</p></div></header>
+  <section class="contacts-layout shell"><div class="contact-list"><article><span>Телефон</span><a href={siteConfig.phoneHref}>{siteConfig.phone}</a><p>Звонок менеджеру по вопросам цены и наличия</p></article><article><span>Электронная почта</span><a href={siteConfig.emailHref}>{siteConfig.email}</a><p>Запрос спецификации и условий поставки</p></article><article><span>Адрес</span><strong>{siteConfig.address}</strong><p>Склад в Свердловской области</p></article></div><div class="location-panel"><div class="location-grid" aria-hidden="true"><span></span></div><div class="location-content"><p class="eyebrow light">Свердловская область</p><h2>г. Березовский</h2><p>ул. Транспортников, 56</p><a class="button button-outline-light" href={mapUrl} target="_blank" rel="noreferrer">Открыть на карте</a></div></div></section>
+  <section class="section-pad contact-request"><div class="shell split-heading"><div><p class="eyebrow">Прайс-лист</p><h2>Актуальный ассортимент</h2></div><div><p>Посмотрите цены и наличие в каталоге или скачайте исходный Excel-файл.</p><div class="inline-actions"><a class="button button-dark" href={withBase('catalog/')}>Открыть каталог</a><a class="button button-secondary" href={withBase(siteConfig.priceFile)} download>Скачать прайс</a></div></div></div></section>
+</BaseLayout>

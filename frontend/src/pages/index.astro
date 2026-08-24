@@ -1,16 +1,115 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroSlider from '../components/islands/HeroSlider';
+import ContactBand from '../components/ContactBand.astro';
+import { catalog } from '../data/catalog';
 import { siteConfig } from '../config/site';
+import { formatPriceRange } from '../lib/format';
+import { withBase } from '../lib/paths';
+
+const slides = [
+  { src: withBase('slide1.jpg'), alt: 'Металлический круглый прокат на складе' },
+  { src: withBase('slide2.jpg'), alt: 'Производственный склад металлопроката' },
+  { src: withBase('slide3.jpg'), alt: 'Стальные трубы различного диаметра' },
+];
+
+const featuredProducts = catalog.categories
+  .map((category) => catalog.products.find((product) => product.categorySlug === category.slug))
+  .filter((product) => product !== undefined)
+  .slice(0, 6);
 ---
 
 <BaseLayout>
-  <main class="mx-auto flex min-h-screen max-w-5xl items-center px-6 py-16">
-    <div>
-      <p class="mb-3 text-sm font-semibold uppercase text-slate-600">Frontend initialized</p>
-      <h1 class="text-4xl font-bold text-slate-950 sm:text-5xl">{siteConfig.name}</h1>
-      <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-700">
-        Базовая структура Astro готова
-      </p>
+  <section class="hero">
+    <HeroSlider client:load slides={slides} />
+    <div class="hero-shade"></div>
+    <div class="shell hero-content">
+      <p class="eyebrow light">Поставки по регионам России</p>
+      <h1>Металлопрокат<br />и трубная продукция</h1>
+      <p>Поставки со склада в Свердловской области. Актуальные позиции, цены и технические характеристики — в каталоге.</p>
+      <div class="hero-actions">
+        <a class="button button-accent" href={withBase('catalog/')}>Перейти в каталог</a>
+        <a class="button button-outline-light" href={withBase(siteConfig.priceFile)} download>Скачать Excel-прайс</a>
+      </div>
     </div>
-  </main>
+    <div class="hero-fact">
+      <div class="shell hero-fact-inner">
+        <span><strong>{catalog.products.length}</strong> товарных позиций</span>
+        <span><strong>{catalog.categories.length}</strong> разделов каталога</span>
+        <span><strong>{catalog.updatedLabel}</strong> актуальность прайса</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="search-band section-pad-sm">
+    <div class="shell search-band-grid">
+      <div><p class="eyebrow">Быстрый поиск</p><h2>Найдите точную позицию</h2></div>
+      <form class="home-search" action={withBase('catalog/')} method="get">
+        <label class="sr-only" for="home-catalog-search">Размер, марка стали или ГОСТ</label>
+        <input id="home-catalog-search" name="q" type="search" placeholder="60х6 12Х1МФ ТУ 14-3Р-55-2001" />
+        <button class="button button-dark" type="submit">Найти в каталоге</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section-pad categories-section">
+    <div class="shell">
+      <div class="section-heading split-heading">
+        <div><p class="eyebrow">Ассортимент</p><h2>Каталог металлопроката</h2></div>
+        <p>Данные сформированы из актуального Excel-прайса. Для каждой позиции доступны цена, количество и склад.</p>
+      </div>
+      <div class="category-grid">
+        {catalog.categories.map((category, index) => (
+          <a class="category-card" href={`${withBase('catalog/')}?category=${category.slug}#catalog`}>
+            <span class="category-index">{String(index + 1).padStart(2, '0')}</span>
+            <h3>{category.name}</h3><span>{category.count} позиций</span><strong aria-hidden="true">↗</strong>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-pad dark-section">
+    <div class="shell">
+      <div class="section-heading split-heading light-heading">
+        <div><p class="eyebrow light">В работе</p><h2>Поставка без лишних шагов</h2></div>
+        <p>Выберите продукцию в каталоге и передайте менеджеру требуемый объём. Условия поставки уточняются по запросу.</p>
+      </div>
+      <div class="advantage-list">
+        <article><span>01</span><h3>Быстрая отгрузка</h3><p>Оперативная обработка запроса и согласование поставки.</p></article>
+        <article><span>02</span><h3>Наличие на складе</h3><p>Количество и склад указаны непосредственно в актуальном прайсе.</p></article>
+        <article><span>03</span><h3>Удобный подъезд</h3><p>Возможность подъезда большегрузного автотранспорта.</p></article>
+        <article><span>04</span><h3>Индивидуальные условия</h3><p>Отсрочка платежа и условия обсуждаются с менеджером.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-pad featured-section">
+    <div class="shell">
+      <div class="section-heading split-heading">
+        <div><p class="eyebrow">Из прайса</p><h2>Примеры позиций</h2></div>
+        <a class="text-link large" href={withBase('catalog/')}>Открыть весь каталог <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="featured-products">
+        {featuredProducts.map((product) => (
+          <article class="featured-product">
+            <p>{product.category}</p>
+            <h3><a href={withBase(`catalog/${product.slug}/`)}>{product.name}</a></h3>
+            <div><span>{product.size || product.steelGrade || 'Техническая продукция'}</span><strong>{formatPriceRange(product.priceMin, product.priceMax)}</strong></div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="company-strip">
+    <div class="company-strip-image"><img src={withBase('slide2.jpg')} alt="Склад металлопроката" loading="lazy" /></div>
+    <div class="company-strip-content">
+      <p class="eyebrow">О компании</p><h2>{siteConfig.legalName}</h2>
+      <p>Поставляем металлопрокат и металлопродукцию предприятиям в различных регионах России. Помогаем подобрать позицию по размеру, марке стали и нормативной документации.</p>
+      <a class="button button-secondary" href={withBase('about/')}>Подробнее о компании</a>
+    </div>
+  </section>
+
+  <ContactBand />
 </BaseLayout>
