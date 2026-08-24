@@ -1,5 +1,5 @@
-import { ArrowUpRight, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Check, ChevronDown, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeSearch } from '@spec-met-mash/catalog/normalize';
 
 export type SearchProduct = {
@@ -76,15 +76,17 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
           )}
         </label>
 
-        <label className="catalog-category-select">
+        <div className="catalog-category-select">
           <span>Раздел</span>
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="all">Все разделы ({products.length})</option>
-            {categories.map((item) => (
-              <option value={item.slug} key={item.slug}>{item.name} ({item.count})</option>
-            ))}
-          </select>
-        </label>
+          <CategoryDropdown
+            value={category}
+            onChange={setCategory}
+            options={[
+              { name: 'Все разделы', slug: 'all', count: products.length },
+              ...categories,
+            ]}
+          />
+        </div>
       </div>
 
       <div className="catalog-result-meta" aria-live="polite">
@@ -158,6 +160,82 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
         </div>
       )}
     </section>
+  );
+}
+
+type CategoryDropdownProps = {
+  value: string;
+  onChange: (value: string) => void;
+  options: Category[];
+};
+
+function CategoryDropdown({ value, onChange, options }: CategoryDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.slug === value));
+  const selected = options[selectedIndex];
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, []);
+
+  const choose = (slug: string) => {
+    onChange(slug);
+    setIsOpen(false);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Escape') {
+      setIsOpen(false);
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = (selectedIndex + direction + options.length) % options.length;
+      choose(options[nextIndex].slug);
+    }
+  };
+
+  return (
+    <div className={`category-dropdown${isOpen ? ' open' : ''}`} ref={rootRef}>
+      <button
+        className="category-dropdown-trigger"
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        onKeyDown={handleKeyDown}
+      >
+        <span>{selected.name} ({selected.count})</span>
+        <ChevronDown size={19} aria-hidden="true" />
+      </button>
+
+      {isOpen && (
+        <div className="category-dropdown-menu" role="listbox" aria-label="Раздел каталога">
+          {options.map((option) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={option.slug === value}
+              className={option.slug === value ? 'selected' : undefined}
+              onClick={() => choose(option.slug)}
+              key={option.slug}
+            >
+              <span>{option.name}</span>
+              <small>{option.count}</small>
+              <Check size={17} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
