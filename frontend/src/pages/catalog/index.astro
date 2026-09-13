@@ -17,7 +17,7 @@ const searchProducts = catalog.products.map((product) => ({
   steelGrade: product.steelGrade,
   standards: product.standards,
   searchText: product.searchText,
-  price: formatPriceRange(product.priceMin, product.priceMax),
+  price: formatPriceRange(product.priceMin, product.priceMax, product.priceUnit),
   quantity: [...new Set(product.lots.map(({ quantity }) => quantity).filter(Boolean))].slice(0, 2).join(' / '),
   location: [...new Set(product.lots.map(({ location }) => location).filter(Boolean))].slice(0, 2).join(' / '),
 }));

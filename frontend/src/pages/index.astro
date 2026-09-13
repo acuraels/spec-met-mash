@@ -95,7 +95,7 @@ const featuredProducts = catalog.categories
           <article class="featured-product">
             <p>{product.category}</p>
             <h3><a href={withBase(`catalog/${product.slug}/`)}>{product.name}</a></h3>
-            <div><span>{product.size || product.steelGrade || 'Техническая продукция'}</span><strong>{formatPriceRange(product.priceMin, product.priceMax)}</strong></div>
+            <div><span>{product.size || product.steelGrade || 'Техническая продукция'}</span><strong>{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong></div>
           </article>
         ))}
       </div>

@@ -119,7 +119,7 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
                       <span>{product.standards.join(', ') || product.location}</span>
                     </td>
                     <td><strong>{product.quantity || 'Уточнить'}</strong><span>{product.location}</span></td>
-                    <td><strong>{product.price}</strong><span>по данным прайса</span></td>
+                    <td><strong>{product.price}</strong><span className="price-vat-label">Цена с НДС</span></td>
                     <td><a className="icon-link" href={productHref(product.slug)} aria-label={`Открыть ${product.name}`}><ArrowUpRight aria-hidden="true" /></a></td>
                   </tr>
                 ))}
@@ -135,7 +135,7 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
                 <dl>
                   <div><dt>Характеристики</dt><dd>{[product.size, product.steelGrade, ...product.standards].filter(Boolean).join(' · ') || 'Указаны в наименовании'}</dd></div>
                   <div><dt>Количество</dt><dd>{product.quantity || 'Уточнить'}</dd></div>
-                  <div><dt>Цена</dt><dd>{product.price}</dd></div>
+                  <div><dt>Цена</dt><dd><strong>{product.price}</strong><small className="price-vat-label">Цена с НДС</small></dd></div>
                 </dl>
                 <a className="text-link" href={productHref(product.slug)}>Подробнее <ArrowUpRight size={17} aria-hidden="true" /></a>
               </article>

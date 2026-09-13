@@ -43,6 +43,7 @@ export function parseExcelCatalog(filePath: string): Catalog {
 
   const rows: ParsedRow[] = [];
   let currentCategory: CategoryDefinition | null = null;
+  let currentPriceUnit: CatalogLot['priceUnit'] = 'other';
 
   rawRows.forEach((rawRow, index) => {
     const parsed = rowSchema.safeParse(rawRow);
@@ -60,6 +61,7 @@ export function parseExcelCatalog(filePath: string): Catalog {
 
     if (/колич/.test(quantityHeader) && /цена/.test(priceHeader)) {
       currentCategory = findCategory(firstCell);
+      currentPriceUnit = inferHeaderPriceUnit(quantityHeader, priceHeader);
 
       if (!currentCategory) {
         throw new Error(
@@ -93,7 +95,7 @@ export function parseExcelCatalog(filePath: string): Catalog {
         length,
         price: parsePrice(priceText),
         priceText,
-        priceUnit: inferPriceUnit(priceText, currentCategory.slug),
+        priceUnit: inferPriceUnit(quantity, priceText, currentPriceUnit),
         location,
         note,
       },
@@ -136,10 +138,24 @@ function parsePrice(value: string): number | null {
   return Number.isFinite(price) ? Math.round(price) : null;
 }
 
-function inferPriceUnit(value: string, categorySlug: string): CatalogLot['priceUnit'] {
-  if (/шт/i.test(value) || categorySlug === 'krany-i-klapany') return 'piece';
-  if (/тонн|ндс|налич/i.test(value) || categorySlug !== 'oborudovanie') return 'ton';
-  return 'other';
+function inferHeaderPriceUnit(quantityHeader: string, priceHeader: string): CatalogLot['priceUnit'] {
+  return detectPriceUnit(quantityHeader) ?? detectPriceUnit(priceHeader) ?? 'other';
+}
+
+function inferPriceUnit(
+  quantity: string,
+  priceText: string,
+  fallback: CatalogLot['priceUnit'],
+): CatalogLot['priceUnit'] {
+  return detectPriceUnit(priceText) ?? detectPriceUnit(quantity) ?? fallback;
+}
+
+function detectPriceUnit(value: string): CatalogLot['priceUnit'] | null {
+  const normalized = normalizeSearch(value);
+  if (/шт|штук/.test(normalized)) return 'piece';
+  if (/тонн|(?:^|\s)т(?:\s|$)/.test(normalized)) return 'ton';
+  if (/руб\s*\/?\s*м|за\s+метр/.test(normalized)) return 'meter';
+  return null;
 }
 
 function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
@@ -165,6 +181,7 @@ function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
 
     const lots = group.map(({ lot }) => lot);
     const prices = lots.flatMap(({ price }) => (price === null ? [] : [price]));
+    const priceUnits = new Set(lots.map(({ priceUnit }) => priceUnit));
     const size = extractSize(first.name);
     const steelGrade = extractSteelGrade(first.name);
     const standards = extractStandards(first.name);
@@ -188,6 +205,7 @@ function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
       ].join(' ')),
       priceMin: prices.length ? Math.min(...prices) : null,
       priceMax: prices.length ? Math.max(...prices) : null,
+      priceUnit: priceUnits.size === 1 ? lots[0].priceUnit : 'other',
       lots,
     } satisfies CatalogProduct;
   });
