@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ContactBand from '../../components/ContactBand.astro';
 import { catalog } from '../../data/catalog';
-import { formatPrice, formatPriceRange } from '../../lib/format';
+import { formatLocations, formatPrice, formatPriceRange, formatQuantity } from '../../lib/format';
 import { siteConfig } from '../../config/site';
 import { withBase } from '../../lib/paths';
 
@@ -14,6 +14,9 @@ export function getStaticPaths() {
 
 interface Props { product: CatalogProduct }
 const { product } = Astro.props;
+const availability = formatQuantity(product.quantityTotal, product.priceUnit);
+const warehouse = formatLocations(product.lots);
+const hasStock = product.quantityTotal !== null && product.quantityTotal > 0;
 const description = `${product.name}. ${formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}. Поставка металлопроката — ${siteConfig.name}.`;
 const productSchema = { '@context': 'https://schema.org', '@type': 'Product', name: product.name, category: product.category, description, url: new URL(Astro.url.pathname, Astro.site).toString() };
 ---
@@ -23,7 +26,7 @@ const productSchema = { '@context': 'https://schema.org', '@type': 'Product', na
   <article class="product-page shell">
     <header class="product-heading">
       <div><p class="eyebrow">{product.category}</p><h1>{product.name}</h1><div class="product-tags">{product.size && <span>Размер {product.size}</span>}{product.steelGrade && <span>Сталь {product.steelGrade}</span>}{product.standards.map((standard) => <span>{standard}</span>)}</div></div>
-      <aside class="product-offer"><span>Цена с НДС</span><strong>{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong><small>{product.lots.length > 1 ? `${product.lots.length} складские позиции` : '1 складская позиция'}</small><a class="button button-accent" href={siteConfig.phoneHref}>Уточнить наличие</a></aside>
+      <aside class="product-offer"><div class="product-availability"><i class:list={[{ active: hasStock }]} aria-hidden="true"></i><strong>В наличии: {availability}</strong></div><strong class="product-price">{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong><span class="product-vat-label">Цена с НДС</span><div class="product-stock-meta"><span>{warehouse ? `Склад: ${warehouse}` : 'Склад: уточните у менеджера'}</span><span>Обновлено: {catalog.updatedLabel}</span></div><a class="button button-accent" href={siteConfig.phoneHref}>Уточнить наличие</a></aside>
     </header>
     <section class="product-details">
       <div class="product-specs"><h2>Характеристики</h2><dl><div><dt>Категория</dt><dd>{product.category}</dd></div>{product.size && <div><dt>Размер</dt><dd>{product.size}</dd></div>}{product.steelGrade && <div><dt>Марка стали</dt><dd>{product.steelGrade}</dd></div>}{product.standards.length > 0 && <div><dt>ГОСТ / ТУ / ОСТ</dt><dd>{product.standards.join(', ')}</dd></div>}<div><dt>Источник</dt><dd>Прайс-лист, {catalog.updatedLabel}</dd></div></dl></div>

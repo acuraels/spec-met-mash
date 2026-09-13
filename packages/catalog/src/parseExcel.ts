@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 import * as XLSX from 'xlsx';
 import { z } from 'zod';
@@ -26,7 +26,11 @@ type ParsedRow = {
   lot: CatalogLot;
 };
 
-export function parseExcelCatalog(filePath: string): Catalog {
+type ParseExcelCatalogOptions = {
+  updatedAt?: Date;
+};
+
+export function parseExcelCatalog(filePath: string, options: ParseExcelCatalogOptions = {}): Catalog {
   const workbook = XLSX.read(readFileSync(filePath), { cellDates: true });
   const sheetName = workbook.SheetNames[0];
 
@@ -92,6 +96,7 @@ export function parseExcelCatalog(filePath: string): Catalog {
       lot: {
         row: index + 1,
         quantity,
+        quantityValue: parseQuantity(quantity),
         length,
         price: parsePrice(priceText),
         priceText,
@@ -108,12 +113,14 @@ export function parseExcelCatalog(filePath: string): Catalog {
 
   const products = groupProducts(rows);
   const categories = buildCategories(products);
+  const updatedAt = resolveUpdatedAt(workbook, filePath, options.updatedAt);
 
   return {
     products,
     categories,
     sourceFile: basename(filePath),
-    updatedLabel: 'август 2026',
+    updatedAt: updatedAt.toISOString(),
+    updatedLabel: formatUpdatedDate(updatedAt),
     sheetName,
   };
 }
@@ -136,6 +143,21 @@ function parsePrice(value: string): number | null {
   const numeric = match[0].replace(/\s/g, '').replace(/,/g, '');
   const price = Number(numeric);
   return Number.isFinite(price) ? Math.round(price) : null;
+}
+
+function parseQuantity(value: string): number | null {
+  const match = value.match(/[\d][\d\s,.]*/);
+  if (!match) return null;
+
+  let numeric = match[0].replace(/\s/g, '');
+  if (numeric.includes('.') && numeric.includes(',')) {
+    numeric = numeric.replace(/,/g, '');
+  } else if (numeric.includes(',')) {
+    numeric = numeric.replace(',', '.');
+  }
+
+  const quantity = Number(numeric);
+  return Number.isFinite(quantity) ? quantity : null;
 }
 
 function inferHeaderPriceUnit(quantityHeader: string, priceHeader: string): CatalogLot['priceUnit'] {
@@ -181,6 +203,9 @@ function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
 
     const lots = group.map(({ lot }) => lot);
     const prices = lots.flatMap(({ price }) => (price === null ? [] : [price]));
+    const quantities = lots.flatMap(({ quantityValue }) => (
+      quantityValue === null ? [] : [quantityValue]
+    ));
     const priceUnits = new Set(lots.map(({ priceUnit }) => priceUnit));
     const size = extractSize(first.name);
     const steelGrade = extractSteelGrade(first.name);
@@ -206,6 +231,9 @@ function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
       priceMin: prices.length ? Math.min(...prices) : null,
       priceMax: prices.length ? Math.max(...prices) : null,
       priceUnit: priceUnits.size === 1 ? lots[0].priceUnit : 'other',
+      quantityTotal: quantities.length
+        ? quantities.reduce((total, quantity) => total + quantity, 0)
+        : null,
       lots,
     } satisfies CatalogProduct;
   });
@@ -246,4 +274,19 @@ function stableHash(value: string): string {
     hash = Math.imul(hash, 16777619);
   }
   return (hash >>> 0).toString(36).slice(0, 6);
+}
+
+function resolveUpdatedAt(workbook: XLSX.WorkBook, filePath: string, override?: Date): Date {
+  const workbookDate = workbook.Props?.ModifiedDate;
+  const candidate = override ?? (workbookDate ? new Date(workbookDate) : statSync(filePath).mtime);
+  return Number.isNaN(candidate.getTime()) ? statSync(filePath).mtime : candidate;
+}
+
+function formatUpdatedDate(date: Date): string {
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Yekaterinburg',
+  }).format(date);
 }

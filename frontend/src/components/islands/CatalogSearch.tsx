@@ -13,6 +13,7 @@ export type SearchProduct = {
   searchText: string;
   price: string;
   quantity: string;
+  hasStock: boolean;
   location: string;
 };
 
@@ -118,7 +119,7 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
                       <strong>{[product.size, product.steelGrade].filter(Boolean).join(' · ') || 'См. наименование'}</strong>
                       <span>{product.standards.join(', ') || product.location}</span>
                     </td>
-                    <td><strong>{product.quantity || 'Уточнить'}</strong><span>{product.location}</span></td>
+                    <td><strong className="availability-quantity">{product.hasStock && <i aria-hidden="true" />}{product.quantity}</strong><span>{product.location}</span></td>
                     <td><strong>{product.price}</strong><span className="price-vat-label">Цена с НДС</span></td>
                     <td><a className="icon-link" href={productHref(product.slug)} aria-label={`Открыть ${product.name}`}><ArrowUpRight aria-hidden="true" /></a></td>
                   </tr>
@@ -134,7 +135,7 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
                 <h2><a href={productHref(product.slug)}>{product.name}</a></h2>
                 <dl>
                   <div><dt>Характеристики</dt><dd>{[product.size, product.steelGrade, ...product.standards].filter(Boolean).join(' · ') || 'Указаны в наименовании'}</dd></div>
-                  <div><dt>Количество</dt><dd>{product.quantity || 'Уточнить'}</dd></div>
+                  <div><dt>Количество</dt><dd className="availability-quantity">{product.hasStock && <i aria-hidden="true" />}{product.quantity}</dd></div>
                   <div><dt>Цена</dt><dd><strong>{product.price}</strong><small className="price-vat-label">Цена с НДС</small></dd></div>
                 </dl>
                 <a className="text-link" href={productHref(product.slug)}>Подробнее <ArrowUpRight size={17} aria-hidden="true" /></a>

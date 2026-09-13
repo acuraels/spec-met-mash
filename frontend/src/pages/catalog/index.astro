@@ -4,7 +4,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CatalogSearch from '../../components/islands/CatalogSearch';
 import ContactBand from '../../components/ContactBand.astro';
 import { catalog } from '../../data/catalog';
-import { formatPriceRange } from '../../lib/format';
+import { formatLocations, formatPriceRange, formatQuantity } from '../../lib/format';
 import { siteConfig } from '../../config/site';
 import { withBase } from '../../lib/paths';
 
@@ -18,8 +18,9 @@ const searchProducts = catalog.products.map((product) => ({
   standards: product.standards,
   searchText: product.searchText,
   price: formatPriceRange(product.priceMin, product.priceMax, product.priceUnit),
-  quantity: [...new Set(product.lots.map(({ quantity }) => quantity).filter(Boolean))].slice(0, 2).join(' / '),
-  location: [...new Set(product.lots.map(({ location }) => location).filter(Boolean))].slice(0, 2).join(' / '),
+  quantity: formatQuantity(product.quantityTotal, product.priceUnit),
+  hasStock: product.quantityTotal !== null && product.quantityTotal > 0,
+  location: formatLocations(product.lots) || 'Склад: уточните у менеджера',
 }));
 ---
 

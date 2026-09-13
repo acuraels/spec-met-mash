@@ -3,6 +3,7 @@ export type PriceUnit = 'ton' | 'piece' | 'meter' | 'other';
 export type CatalogLot = {
   row: number;
   quantity: string;
+  quantityValue: number | null;
   length: string;
   price: number | null;
   priceText: string;
@@ -24,6 +25,7 @@ export type CatalogProduct = {
   priceMin: number | null;
   priceMax: number | null;
   priceUnit: PriceUnit;
+  quantityTotal: number | null;
   lots: CatalogLot[];
 };
 
@@ -37,6 +39,7 @@ export type Catalog = {
   products: CatalogProduct[];
   categories: CatalogCategory[];
   sourceFile: string;
+  updatedAt: string;
   updatedLabel: string;
   sheetName: string;
 };
