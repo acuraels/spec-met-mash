@@ -240,21 +240,81 @@ function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
 }
 
 function extractSize(value: string): string {
-  const match = value.match(/(\d+(?:[.,]\d+)?)\s*[xх×*]\s*(\d+(?:[.,]\d+)?)/i);
-  return match ? `${match[1].replace(',', '.')}×${match[2].replace(',', '.')}` : '';
+  const internationalProfile = value.match(/\b(?:HEA|HEB|HEM|IPE|IPN)\s*-?\s*\d+(?:[.,]\d+)?\b/i);
+  if (internationalProfile) return compactText(internationalProfile[0]).toUpperCase();
+
+  const nominalDiameter = value.match(
+    /(?:^|[\s(/])((?:ДУ|ДН|DN)\s*-?\s*\d+(?:[.,]\d+)?)(?=$|[\s,;)])/i,
+  );
+  if (nominalDiameter) {
+    return compactText(nominalDiameter[1])
+      .replace(/^(?:ДУ|ДН|DN)\s*-?\s*/i, 'Ду')
+      .replace(',', '.');
+  }
+
+  const millimeters = value.match(
+    /(?:^|\s)(?:ЛИСТ|КРУГ|КВАДРАТ|ШЕСТИГРАННИК)\s+(\d+(?:[.,]\d+)?)\s*ММ(?=$|[\s/]|AISI)/i,
+  );
+  if (millimeters) return `${millimeters[1].replace(',', '.')} мм`;
+
+  const dimensions = value.match(
+    /(\d+(?:[.,]\d+)?(?:\s*[xх×*]\s*\d+(?:[.,]\d+)?){1,2})(?![\dА-ЯA-Z])/i,
+  );
+  if (dimensions) {
+    return dimensions[1]
+      .replace(/\s*[xх×*]\s*/gi, '×')
+      .replace(/,/g, '.');
+  }
+
+  const beamProfile = value.match(/(?:^|\s)БАЛКА\s+(\d+(?:ДК|К|Ш|Б|М)\d*)(?=$|\s)/i);
+  if (beamProfile) return beamProfile[1].toUpperCase();
+
+  const channel = value.match(/(?:^|\s)ШВЕЛЛЕР\s+(\d+\s*[ПУ])(?=$|\s)/i);
+  if (channel) return compactText(channel[1]).toUpperCase();
+
+  return '';
 }
 
 function extractSteelGrade(value: string): string {
-  const explicit = value.match(/(?:ст(?:аль)?\.?\s*)([0-9А-ЯA-Z-]{2,})/i);
+  const explicit = value.match(
+    /(?:^|\s)ст(?:аль)?\.?\s*(\d[0-9А-ЯA-Z-]*)(?=$|[\s,;/)])/i,
+  );
   if (explicit) return explicit[1].toUpperCase();
 
-  const alloy = value.match(/\b(?:09Г2С|10Х2М-ВД|12Х1МФ|12Х18Н1[02]Т|15ГС|15Х1М1Ф|20К)\b/i);
-  return alloy?.[0].toUpperCase() ?? '';
+  const aisi = value.match(/\bAISI\s*\d+[A-Z]?\b/i);
+  if (aisi) return compactText(aisi[0]).toUpperCase();
+
+  const european = value.match(/\b(?:S|P)\d{3}[A-Z0-9-]*\b/i);
+  if (european) return european[0].toUpperCase();
+
+  const alloyCandidates = [...value.matchAll(
+    /(?:^|[^0-9А-ЯA-Z])(\d{1,2}(?:Х|Г|С|М|Н|Т|Ф|К|В|Ю|Ч|Д|Р|Л|Б|А|Ц|П|Э|И)[0-9А-Я-]*)(?=$|[^0-9А-ЯA-Z])/gi,
+  )].map((match) => match[1]);
+  const alloy = alloyCandidates.find(
+    (candidate) => !/^\d+Х\d+(?:[.,]\d+)?$/i.test(candidate),
+  );
+  return alloy?.toUpperCase() ?? '';
 }
 
 function extractStandards(value: string): string[] {
-  const matches = value.match(/(?:ГОСТ|ТУ|ОСТ)\s*-?\s*[0-9А-ЯA-ZР./-]+/gi) ?? [];
-  return [...new Set(matches.map((match) => compactText(match).toUpperCase()))];
+  const matches = value.match(
+    /(?:ГОСТ(?:\s+Р)?|ТУ|ОСТ|СТП|[ЕE][НN]|[АA][СS][ТT][МM])\s*-?\s*[А-ЯA-Z]?-?\d[\dА-ЯA-Z./-]*/gi,
+  ) ?? [];
+
+  return [...new Set(matches.map(normalizeStandard))];
+}
+
+function normalizeStandard(value: string): string {
+  return compactText(value)
+    .toUpperCase()
+    .replace(/^[ЕE][НN](?=\s)/, 'EN')
+    .replace(/^[АA][СS][ТT][МM](?=\s)/, 'ASTM')
+    .replace(/^ASTM\s+А-/, 'ASTM A-')
+    .replace(/\/(?=[SP]\d)[^\s]*$/i, '')
+    .replace(
+      /\/(?=\d{1,2}(?:Х|Г|С|М|Н|Т|Ф|К|В|Ю|Ч|Д|Р|Л|Б|А|Ц|П|Э|И))[^\s]*$/i,
+      '',
+    );
 }
 
 function buildCategories(products: CatalogProduct[]): CatalogCategory[] {
