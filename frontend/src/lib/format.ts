@@ -1,4 +1,6 @@
-import type { CatalogLot, PriceUnit } from '@spec-met-mash/catalog';
+import type { CatalogLot } from '@spec-met-mash/catalog';
+
+type PriceUnit = CatalogLot['priceUnit'];
 
 const priceUnitSuffix: Record<PriceUnit, string> = {
   ton: '/т',
