@@ -1,14 +1,41 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { catalog } from '../data/catalog';
 import { siteConfig } from '../config/site';
 import { withBase } from '../lib/paths';
+import { buildWarehouseStats } from '../lib/warehouseStats';
 const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(siteConfig.address)}`;
+const warehouses = buildWarehouseStats(catalog);
+const quantityFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
 ---
 
 <BaseLayout title={`Контакты — ${siteConfig.name}`} description={`Контакты ${siteConfig.legalName}: ${siteConfig.phone}, ${siteConfig.email}, ${siteConfig.address}.`}>
   <Breadcrumbs items={[{ label: 'Контакты' }]} />
   <header class="page-header shell narrow-header"><div><p class="eyebrow">Связаться с нами</p><h1>Контакты</h1><p>Для запроса укажите наименование продукции, размер, марку стали и требуемый объём.</p></div></header>
   <section class="contacts-layout shell"><div class="contact-list"><article><span>Телефон</span><a href={siteConfig.phoneHref}>{siteConfig.phone}</a><p>Звонок менеджеру по вопросам цены и наличия</p></article><article><span>Электронная почта</span><a href={siteConfig.emailHref}>{siteConfig.email}</a><p>Запрос спецификации и условий поставки</p></article><article><span>Адрес</span><strong>{siteConfig.address}</strong><p>Склад в Свердловской области</p></article></div><div class="location-panel"><div class="location-grid" aria-hidden="true"><span></span></div><div class="location-content"><p class="eyebrow light">Свердловская область</p><h2>г. Березовский</h2><p>ул. Транспортников, 56</p><a class="button button-outline-light" href={mapUrl} target="_blank" rel="noreferrer">Открыть на карте</a></div></div></section>
+  <section class="warehouse-section section-pad">
+    <div class="shell">
+      <div class="split-heading warehouse-heading">
+        <div><p class="eyebrow">География отгрузки</p><h2>Склады из актуального прайса</h2></div>
+        <p>Города и остатки определяются автоматически. Точный адрес и условия отгрузки подтвердит менеджер.</p>
+      </div>
+      <div class="warehouse-grid">
+        {warehouses.map((warehouse, index) => (
+          <article>
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <h3>{warehouse.city}</h3>
+            <dl>
+              <div><dt>Позиций</dt><dd>{warehouse.positionCount}</dd></div>
+              <div><dt>Тоннаж</dt><dd>{warehouse.tonnage === null ? 'Уточняется' : `${quantityFormatter.format(warehouse.tonnage)} т`}</dd></div>
+              {warehouse.pieceCount > 0 && <div><dt>Штучный товар</dt><dd>{quantityFormatter.format(warehouse.pieceCount)} шт</dd></div>}
+            </dl>
+            <p>Адрес отгрузки уточняется у менеджера</p>
+          </article>
+        ))}
+      </div>
+      <p class="warehouse-source">Данные прайса на {catalog.updatedLabel}. Остатки перед заказом необходимо подтвердить.</p>
+    </div>
+  </section>
   <section class="section-pad contact-request"><div class="shell split-heading"><div><p class="eyebrow">Прайс-лист</p><h2>Актуальный ассортимент</h2></div><div><p>Посмотрите цены и наличие в каталоге или скачайте исходный Excel-файл.</p><div class="inline-actions"><a class="button button-dark" href={withBase('catalog/')}>Открыть каталог</a><a class="button button-secondary" href={withBase(siteConfig.priceFile)} download>Скачать прайс</a></div></div></div></section>
 </BaseLayout>

@@ -42,7 +42,7 @@ export function parseExcelCatalog(filePath: string, options: ParseExcelCatalogOp
   const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: null,
-    raw: false,
+    raw: true,
   });
 
   const rows: ParsedRow[] = [];
