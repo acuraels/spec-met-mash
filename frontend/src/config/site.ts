@@ -8,5 +8,13 @@ export const siteConfig = {
   emailHref: 'mailto:s.metmash@mail.ru',
   address: 'Свердловская область, г. Березовский, ул. Транспортников, 56',
   region: 'Свердловская область, г. Березовский',
+  requisites: {
+    inn: '6658484930',
+    kpp: '667101001',
+    legalAddress: '620102, Свердловская область, г. Екатеринбург, ул. Гоголя, 57',
+    settlementAccount: '40702810062160017963',
+    bank: 'ПАО КБ «УБРиР», г. Екатеринбург',
+    bic: '046577795',
+  },
   priceFile: 'price-august.xls',
 } as const;

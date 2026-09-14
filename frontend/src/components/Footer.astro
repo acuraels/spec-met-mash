@@ -22,6 +22,25 @@ const year = new Date().getFullYear();
       <a href={siteConfig.emailHref}>{siteConfig.email}</a>
       <p>{siteConfig.address}</p>
     </div>
+    <section class="footer-requisites" aria-labelledby="footer-requisites-title">
+      <strong id="footer-requisites-title">Реквизиты компании</strong>
+      <dl>
+        <div>
+          <dt>Организация</dt>
+          <dd>{siteConfig.legalName}</dd>
+          <dd>ИНН {siteConfig.requisites.inn} · КПП {siteConfig.requisites.kpp}</dd>
+        </div>
+        <div>
+          <dt>Юридический адрес</dt>
+          <dd>{siteConfig.requisites.legalAddress}</dd>
+        </div>
+        <div>
+          <dt>Банковские реквизиты</dt>
+          <dd>р/с {siteConfig.requisites.settlementAccount}</dd>
+          <dd>{siteConfig.requisites.bank} · БИК {siteConfig.requisites.bic}</dd>
+        </div>
+      </dl>
+    </section>
   </div>
   <div class="shell footer-bottom">
     <span>© {year} {siteConfig.legalName}</span>
