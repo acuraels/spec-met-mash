@@ -4,12 +4,86 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
 import ContactBand from '../components/ContactBand.astro';
 import { siteConfig } from '../config/site';
 import { withBase } from '../lib/paths';
+
+const directions = [
+  {
+    title: 'Котельные трубы и жаропрочные стали',
+    text: 'Продукция для энергетики, ремонта и изготовления котельного оборудования.',
+  },
+  {
+    title: 'Общий металлопрокат',
+    text: 'Листовой и сортовой прокат для производственных и ремонтных задач.',
+  },
+  {
+    title: 'Складские остатки и редкие позиции',
+    text: 'Подбор продукции по размеру, марке стали и нормативной документации.',
+  },
+];
+
+const workflow = [
+  ['Заявка', 'Получаем наименование, характеристики и требуемый объём.'],
+  ['Подбор', 'Проверяем позиции, остатки и возможные варианты замены.'],
+  ['Согласование', 'Подтверждаем цену, склад и условия поставки.'],
+  ['Документы', 'Готовим договор, счёт и комплект документов.'],
+  ['Отгрузка', 'Согласовываем транспорт и передаём продукцию.'],
+];
 ---
 
 <BaseLayout title={`О компании — ${siteConfig.name}`} description={`${siteConfig.legalName}: поставка металлопроката и металлопродукции по регионам России.`}>
   <Breadcrumbs items={[{ label: 'О компании' }]} />
   <header class="page-header shell narrow-header"><div><p class="eyebrow">О компании</p><h1>Поставка металлопроката для предприятий</h1><p>{siteConfig.legalName} занимается поставкой трубной продукции, листового и сортового металлопроката.</p></div></header>
-  <section class="about-intro"><div class="about-image"><img src={withBase('slide2.jpg')} alt="Склад и производство металлопроката" /></div><div class="about-copy"><p class="eyebrow">СПЕЦМЕТМАШ</p><h2>По существу, без лишней сложности</h2><p>Основная задача компании — помочь заказчику получить требуемую позицию металлопроката с понятными характеристиками и согласованными условиями поставки.</p><p>Поставки выполняются со склада в Свердловской области и в различные регионы России. Для подбора можно использовать размер, марку стали, ГОСТ или ТУ.</p><a class="button button-dark" href={withBase('catalog/')}>Посмотреть каталог</a></div></section>
-  <section class="section-pad values-section"><div class="shell"><div class="section-heading"><p class="eyebrow">Преимущества</p><h2>Организация поставки</h2></div><div class="values-grid"><article><span>01</span><h3>Быстрая отгрузка</h3><p>Оперативная работа менеджеров и согласование заказа.</p></article><article><span>02</span><h3>Складской ассортимент</h3><p>Наличие, количество и место хранения указаны в каталоге.</p></article><article><span>03</span><h3>Подъезд транспорта</h3><p>Удобный подъезд для большегрузного автотранспорта.</p></article><article><span>04</span><h3>Индивидуальный подход</h3><p>Условия и возможная отсрочка платежа обсуждаются отдельно.</p></article></div></div></section>
+  <section class="about-metrics">
+    <div class="shell about-metrics-grid">
+      <div><strong>1998</strong><span>год основания</span></div>
+      <div><strong>{siteConfig.inventoryTonnage}</strong><span>тонны продукции в наличии</span></div>
+      <div><strong>2</strong><span>основных склада</span></div>
+    </div>
+  </section>
+
+  <section class="about-intro">
+    <div class="about-image"><img src={withBase('slide2.jpg')} alt="Склад и производство металлопроката" /></div>
+    <div class="about-copy">
+      <p class="eyebrow">Кто мы</p>
+      <h2>Специализация на трубной продукции</h2>
+      <p>Основное направление компании — котельные трубы и жаропрочные стали для энергетики и промышленности.</p>
+      <p>Также поставляем листовой и сортовой металлопрокат, складские остатки и редкие позиции. Подбираем продукцию по размеру, марке стали, ГОСТ и ТУ.</p>
+      <a class="button button-dark" href={withBase('catalog/')}>Посмотреть каталог</a>
+    </div>
+  </section>
+
+  <section class="section-pad about-directions">
+    <div class="shell">
+      <div class="section-heading"><p class="eyebrow">Направления</p><h2>Что поставляем</h2></div>
+      <div class="direction-grid">
+        {directions.map((direction, index) => (
+          <article><span>{String(index + 1).padStart(2, '0')}</span><h3>{direction.title}</h3><p>{direction.text}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-pad about-customers">
+    <div class="shell about-customers-grid">
+      <div><p class="eyebrow">Кому поставляем</p><h2>Работаем с промышленными предприятиями</h2></div>
+      <ul>
+        <li>Заводы котельного оборудования</li>
+        <li>Энергоремонтные организации</li>
+        <li>Теплосети</li>
+        <li>Нефтеперерабатывающие предприятия</li>
+        <li>Металлобазы</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section-pad about-workflow">
+    <div class="shell">
+      <div class="section-heading"><p class="eyebrow">Как работаем</p><h2>От заявки до отгрузки</h2></div>
+      <ol class="workflow-grid">
+        {workflow.map(([title, text], index) => (
+          <li><span>{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{text}</p></li>
+        ))}
+      </ol>
+    </div>
+  </section>
   <ContactBand />
 </BaseLayout>

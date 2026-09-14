@@ -8,6 +8,7 @@ export const siteConfig = {
   emailHref: 'mailto:s.metmash@mail.ru',
   address: 'Свердловская область, г. Березовский, ул. Транспортников, 56',
   region: 'Свердловская область, г. Березовский',
+  inventoryTonnage: 983,
   requisites: {
     inn: '6658484930',
     kpp: '667101001',
