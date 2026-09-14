@@ -4,8 +4,9 @@ import HeroSlider from '../components/islands/HeroSlider';
 import ContactBand from '../components/ContactBand.astro';
 import { catalog } from '../data/catalog';
 import { siteConfig } from '../config/site';
-import { formatPriceRange } from '../lib/format';
+import { formatLocations, formatPriceRange, formatQuantity } from '../lib/format';
 import { withBase } from '../lib/paths';
+import { CheckCheck } from 'lucide-react';
 
 const slides = [
   { src: withBase('slide1.jpg'), alt: 'Металлический круглый прокат на складе' },
@@ -13,10 +14,22 @@ const slides = [
   { src: withBase('slide3.jpg'), alt: 'Стальные трубы различного диаметра' },
 ];
 
-const featuredProducts = catalog.categories
-  .map((category) => catalog.products.find((product) => product.categorySlug === category.slug))
-  .filter((product) => product !== undefined)
+const featuredProducts = catalog.products
+  .filter((product) => (
+    product.priceUnit === 'ton'
+    && product.categorySlug !== 'svarochnye-materialy'
+    && product.quantityTotal !== null
+    && product.quantityTotal > 0
+  ))
+  .sort((left, right) => (right.quantityTotal ?? 0) - (left.quantityTotal ?? 0))
   .slice(0, 6);
+
+const productImageByCategory: Record<string, string> = {
+  'kotelnye-truby': slides[2].src,
+  'besshovnye-truby': slides[2].src,
+  'listovoy-prokat': slides[0].src,
+  'sortovoy-metalloprokat': slides[1].src,
+};
 ---
 
 <BaseLayout>
@@ -30,6 +43,35 @@ const featuredProducts = catalog.categories
       <div class="hero-actions">
         <a class="button button-accent" href={withBase('catalog/')}>Перейти в каталог</a>
         <a class="button button-outline-light" href={withBase(siteConfig.priceFile)} download>Скачать Excel-прайс</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-pad featured-section">
+    <div class="shell">
+      <div class="section-heading split-heading">
+        <div><p class="eyebrow">Витрина товаров</p><h2>Крупные партии в наличии</h2></div>
+        <a class="text-link large" href={withBase('catalog/')}>Открыть весь каталог <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="featured-products">
+        {featuredProducts.map((product) => (
+          <article class="featured-product">
+            <a class="featured-product-image" href={withBase(`catalog/${product.slug}/`)}>
+              <img src={productImageByCategory[product.categorySlug] ?? slides[0].src} alt="" loading="lazy" />
+              <span>В наличии</span>
+            </a>
+            <div class="featured-product-body">
+              <p>{product.category}</p>
+              <h3><a href={withBase(`catalog/${product.slug}/`)}>{product.name}</a></h3>
+              <dl>
+                <div><dt>Остаток</dt><dd>{formatQuantity(product.quantityTotal, product.priceUnit)}</dd></div>
+                <div><dt>Склад</dt><dd>{formatLocations(product.lots) || '—'}</dd></div>
+              </dl>
+              <strong>{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong>
+              <a class="button button-secondary" href={withBase(`catalog/${product.slug}/`)}>Подробнее</a>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   </section>
@@ -62,35 +104,12 @@ const featuredProducts = catalog.categories
     </div>
   </section>
 
-  <section class="section-pad dark-section">
+  <section class="section-pad assurance-section">
     <div class="shell">
-      <div class="section-heading split-heading light-heading">
-        <div><p class="eyebrow light">В работе</p><h2>Поставка без лишних шагов</h2></div>
-        <p>Выберите продукцию в каталоге и передайте менеджеру требуемый объём. Условия поставки уточняются по запросу.</p>
-      </div>
-      <div class="advantage-list">
-        <article><span>01</span><h3>Быстрая отгрузка</h3><p>Оперативная обработка запроса и согласование поставки.</p></article>
-        <article><span>02</span><h3>Наличие на складе</h3><p>Количество и склад указаны непосредственно в актуальном прайсе.</p></article>
-        <article><span>03</span><h3>Удобный подъезд</h3><p>Возможность подъезда большегрузного автотранспорта.</p></article>
-        <article><span>04</span><h3>Индивидуальные условия</h3><p>Отсрочка платежа и условия обсуждаются с менеджером.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section-pad featured-section">
-    <div class="shell">
-      <div class="section-heading split-heading">
-        <div><p class="eyebrow">Из прайса</p><h2>Примеры позиций</h2></div>
-        <a class="text-link large" href={withBase('catalog/')}>Открыть весь каталог <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="featured-products">
-        {featuredProducts.map((product) => (
-          <article class="featured-product">
-            <p>{product.category}</p>
-            <h3><a href={withBase(`catalog/${product.slug}/`)}>{product.name}</a></h3>
-            <div><span>{product.size || product.steelGrade || 'Техническая продукция'}</span><strong>{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong></div>
-          </article>
-        ))}
+      <div class="assurance-list">
+        <article><CheckCheck aria-hidden="true" /><h3>Работаем по договору с НДС</h3><p>Документы и условия поставки согласовываются до отгрузки.</p></article>
+        <article><CheckCheck aria-hidden="true" /><h3>Продукция соответствует ГОСТ</h3><p>Сертификаты на плавки предоставляются вместе с продукцией.</p></article>
+        <article><CheckCheck aria-hidden="true" /><h3>{catalog.products.length} позиций в наличии</h3><p>Актуальные остатки распределены по складам, указанным в прайсе.</p></article>
       </div>
     </div>
   </section>
