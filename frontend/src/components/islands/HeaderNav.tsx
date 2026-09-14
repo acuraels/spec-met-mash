@@ -1,4 +1,4 @@
-import { Mail, MapPin, Menu, Phone, X } from 'lucide-react';
+import { Mail, Menu, Phone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Props = {
@@ -8,7 +8,7 @@ type Props = {
   phoneHref: string;
   email: string;
   emailHref: string;
-  region: string;
+  utilityText: string;
 };
 
 const navigation = [
@@ -36,8 +36,7 @@ export default function HeaderNav(props: Props) {
     <header className="site-header">
       <div className="header-utility">
         <div className="shell header-utility-inner">
-          <span><MapPin size={15} aria-hidden="true" />{props.region}</span>
-          <a href={props.emailHref}><Mail size={15} aria-hidden="true" />{props.email}</a>
+          <p>{props.utilityText}</p>
         </div>
       </div>
 

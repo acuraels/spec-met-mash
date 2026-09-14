@@ -3,6 +3,8 @@ import '../styles/global.css';
 import { siteConfig } from '../config/site';
 import HeaderNav from '../components/islands/HeaderNav';
 import Footer from '../components/Footer.astro';
+import { catalog } from '../data/catalog';
+import { buildWarehouseStats } from '../lib/warehouseStats';
 
 interface Props {
   title?: string;
@@ -17,6 +19,14 @@ const {
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const warehouseStats = buildWarehouseStats(catalog);
+const totalTonnage = warehouseStats.every(({ tonnage }) => tonnage !== null)
+  ? warehouseStats.reduce((total, { tonnage }) => total + (tonnage ?? 0), 0)
+  : null;
+const tonnageLabel = totalTonnage === null
+  ? ''
+  : `, ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 }).format(totalTonnage)} тонн`;
+const utilityText = `${catalog.products.length} позиций${tonnageLabel} металлопроката и трубной продукции в наличии · Склады в Свердловской и Московской областях`;
 const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -60,7 +70,7 @@ const organizationSchema = {
       phoneHref={siteConfig.phoneHref}
       email={siteConfig.email}
       emailHref={siteConfig.emailHref}
-      region={siteConfig.region}
+      utilityText={utilityText}
     />
     <main id="content">
       <slot />
