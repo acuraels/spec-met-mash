@@ -42,7 +42,7 @@ export default function HeaderNav(props: Props) {
 
       <div className="shell header-main">
         <a className="brand" href={href('')} aria-label="СПЕЦМЕТМАШ — главная">
-          <span className="brand-mark" aria-hidden="true">СМ</span>
+          <img className="brand-logo" src={href('logo.png')} alt="" width="1240" height="1240" />
           <span className="brand-copy">
             <strong>СПЕЦМЕТМАШ</strong>
             <small>Трубы и металлопрокат</small>

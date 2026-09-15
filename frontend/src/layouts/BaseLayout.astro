@@ -48,6 +48,7 @@ const organizationSchema = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL(image, Astro.site)} />
+    <link rel="icon" type="image/png" href={`${import.meta.env.BASE_URL}logo.png`} />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
     <script is:inline type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
