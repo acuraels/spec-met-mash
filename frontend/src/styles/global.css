@@ -171,7 +171,7 @@ h3 {
 }
 
 .button-accent {
-  color: var(--ink);
+  color: var(--paper);
   background: var(--accent);
 }
 
