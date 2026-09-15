@@ -17,6 +17,7 @@ export const GET: APIRoute = ({ site }) => {
   const baseUrl = import.meta.env.BASE_URL;
   const routes = [
     ...staticRoutes,
+    ...catalog.categories.map((category) => `catalog/${category.slug}/`),
     ...catalog.products.map((product) => `catalog/${product.slug}/`),
   ];
   const urls = routes

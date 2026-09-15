@@ -12,6 +12,7 @@
     "preview": "npm run preview --workspace @spec-met-mash/frontend",
     "check": "npm run check --workspace @spec-met-mash/frontend",
     "inspect:excel": "node scripts/inspect-excel.mjs",
+    "verify:seo": "node scripts/verify-seo-build.mjs",
     "verify:preview": "node scripts/verify-pages-build.mjs"
   }
 }

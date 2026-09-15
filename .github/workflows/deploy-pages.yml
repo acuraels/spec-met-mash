@@ -43,6 +43,9 @@ jobs:
       - name: Build GitHub Pages preview
         run: npm run build
 
+      - name: Verify static SEO pages
+        run: npm run verify:seo
+
       - name: Verify GitHub Pages artifact
         run: npm run verify:preview
 

@@ -23,13 +23,23 @@ type Props = {
   products: SearchProduct[];
   categories: Category[];
   baseUrl: string;
+  initialCategory?: string;
+  categoryRoutes?: boolean;
+  totalProductCount?: number;
 };
 
 const PAGE_SIZE = 36;
 
-export default function CatalogSearch({ products, categories, baseUrl }: Props) {
+export default function CatalogSearch({
+  products,
+  categories,
+  baseUrl,
+  initialCategory = 'all',
+  categoryRoutes = false,
+  totalProductCount = products.length,
+}: Props) {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('all');
+  const [category, setCategory] = useState(initialCategory);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
@@ -37,10 +47,10 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
     const initialQuery = searchParams.get('q');
     const initialCategory = searchParams.get('category');
     if (initialQuery) setQuery(initialQuery);
-    if (initialCategory && categories.some((item) => item.slug === initialCategory)) {
+    if (!categoryRoutes && initialCategory && categories.some((item) => item.slug === initialCategory)) {
       setCategory(initialCategory);
     }
-  }, [categories]);
+  }, [categories, categoryRoutes]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = normalizeSearch(query);
@@ -57,6 +67,14 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
 
   const visibleProducts = filtered.slice(0, visibleCount);
   const productHref = (slug: string) => `${baseUrl}catalog/${slug}/`;
+  const selectCategory = (slug: string) => {
+    if (!categoryRoutes) {
+      setCategory(slug);
+      return;
+    }
+
+    window.location.assign(slug === 'all' ? `${baseUrl}catalog/` : `${baseUrl}catalog/${slug}/`);
+  };
 
   return (
     <section className="catalog-browser" aria-label="Поиск по каталогу">
@@ -81,9 +99,9 @@ export default function CatalogSearch({ products, categories, baseUrl }: Props) 
           <span>Раздел</span>
           <CategoryDropdown
             value={category}
-            onChange={setCategory}
+            onChange={selectCategory}
             options={[
-              { name: 'Все разделы', slug: 'all', count: products.length },
+              { name: 'Все разделы', slug: 'all', count: totalProductCount },
               ...categories,
             ]}
           />

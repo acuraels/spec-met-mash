@@ -1,40 +1,49 @@
 ---
-import type { CatalogProduct } from '@spec-met-mash/catalog';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import ContactBand from '../../components/ContactBand.astro';
+import type { CatalogCategory, CatalogProduct } from '@spec-met-mash/catalog';
+import CategoryPage from '../../components/catalog/CategoryPage.astro';
+import ProductPage from '../../components/catalog/ProductPage.astro';
 import { catalog } from '../../data/catalog';
-import { formatLocations, formatPrice, formatPriceRange, formatQuantity } from '../../lib/format';
-import { siteConfig } from '../../config/site';
-import { withBase } from '../../lib/paths';
+
+type ProductRoute = {
+  kind: 'product';
+  product: CatalogProduct;
+};
+
+type CategoryRoute = {
+  kind: 'category';
+  category: CatalogCategory;
+  products: CatalogProduct[];
+};
+
+type Props = ProductRoute | CategoryRoute;
 
 export function getStaticPaths() {
-  return catalog.products.map((product) => ({ params: { slug: product.slug }, props: { product } }));
+  const productSlugs = new Set(catalog.products.map(({ slug }) => slug));
+  const conflictingCategory = catalog.categories.find(({ slug }) => productSlugs.has(slug));
+
+  if (conflictingCategory) {
+    throw new Error(`Catalog route conflict: slug "${conflictingCategory.slug}" is used by a product and a category.`);
+  }
+
+  return [
+    ...catalog.categories.map((category) => ({
+      params: { slug: category.slug },
+      props: {
+        kind: 'category' as const,
+        category,
+        products: catalog.products.filter(({ categorySlug }) => categorySlug === category.slug),
+      },
+    })),
+    ...catalog.products.map((product) => ({
+      params: { slug: product.slug },
+      props: { kind: 'product' as const, product },
+    })),
+  ];
 }
 
-interface Props { product: CatalogProduct }
-const { product } = Astro.props;
-const availability = formatQuantity(product.quantityTotal, product.priceUnit);
-const warehouse = formatLocations(product.lots);
-const hasStock = product.quantityTotal !== null && product.quantityTotal > 0;
-const description = `${product.name}. ${formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}. Поставка металлопроката — ${siteConfig.name}.`;
-const productSchema = { '@context': 'https://schema.org', '@type': 'Product', name: product.name, category: product.category, description, url: new URL(Astro.url.pathname, Astro.site).toString() };
+const page = Astro.props as Props;
 ---
 
-<BaseLayout title={`${product.name} — купить | ${siteConfig.name}`} description={description}>
-  <Breadcrumbs items={[{ label: 'Каталог', href: 'catalog/' }, { label: product.name }]} />
-  <article class="product-page shell">
-    <header class="product-heading">
-      <div><p class="eyebrow">{product.category}</p><h1>{product.name}</h1><div class="product-tags">{product.size && <span>Размер {product.size}</span>}{product.steelGrade && <span>Сталь {product.steelGrade}</span>}{product.standards.map((standard) => <span>{standard}</span>)}</div></div>
-      <aside class="product-offer"><div class="product-availability"><i class:list={[{ active: hasStock }]} aria-hidden="true"></i><strong>В наличии: {availability}</strong></div><strong class="product-price">{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong><span class="product-vat-label">Цена с НДС</span><div class="product-stock-meta"><span>{warehouse ? `Склад: ${warehouse}` : 'Склад: уточните у менеджера'}</span><span>Обновлено: {catalog.updatedLabel}</span></div><a class="button button-accent" href={siteConfig.phoneHref}>Уточнить наличие</a></aside>
-    </header>
-    <section class="product-details">
-      <div class="product-specs"><h2>Характеристики</h2><dl><div><dt>Категория</dt><dd>{product.category}</dd></div>{product.size && <div><dt>Размер</dt><dd>{product.size}</dd></div>}{product.steelGrade && <div><dt>Марка стали</dt><dd>{product.steelGrade}</dd></div>}{product.standards.length > 0 && <div><dt>ГОСТ / ТУ / ОСТ</dt><dd>{product.standards.join(', ')}</dd></div>}<div><dt>Источник</dt><dd>Прайс-лист, {catalog.updatedLabel}</dd></div></dl></div>
-      <div class="product-note"><h2>Условия поставки</h2><p>Итоговую стоимость, доступное количество, длину и условия отгрузки подтвердит менеджер.</p><a class="text-link large" href={siteConfig.emailHref}>Отправить запрос на {siteConfig.email}</a></div>
-    </section>
-    <section class="lots-section"><div class="section-heading"><p class="eyebrow">Данные прайса</p><h2>Складские позиции</h2></div><div class="lots-table-wrap"><table class="lots-table"><thead><tr><th>Количество</th><th>Длина / раскрой</th><th>Цена с НДС</th><th>Склад</th><th>Примечание</th></tr></thead><tbody>{product.lots.map((lot) => <tr><td>{lot.quantityValue === null ? lot.quantity || '—' : formatQuantity(lot.quantityValue, lot.priceUnit)}</td><td>{lot.length || '—'}</td><td><strong>{lot.price === null ? lot.priceText || 'По запросу' : formatPrice(lot.price, lot.priceUnit)}</strong></td><td>{lot.location || '—'}</td><td>{lot.note || '—'}</td></tr>)}</tbody></table></div><p class="price-disclaimer">Данные перенесены из Excel-прайса. Перед заказом уточните актуальную цену и наличие.</p></section>
-    <a class="back-link" href={withBase('catalog/')}>← Вернуться в каталог</a>
-  </article>
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(productSchema)} />
-  <ContactBand />
-</BaseLayout>
+{page.kind === 'category'
+  ? <CategoryPage category={page.category} products={page.products} />
+  : <ProductPage product={page.product} />}

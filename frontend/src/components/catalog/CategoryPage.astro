@@ -1,0 +1,83 @@
+---
+import type { CatalogCategory, CatalogProduct } from '@spec-met-mash/catalog';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../Breadcrumbs.astro';
+import ContactBand from '../ContactBand.astro';
+import CatalogSearch from '../islands/CatalogSearch';
+import { catalog } from '../../data/catalog';
+import { formatLocations, formatPriceRange, formatQuantity } from '../../lib/format';
+import { siteConfig } from '../../config/site';
+
+interface Props {
+  category: CatalogCategory;
+  products: CatalogProduct[];
+}
+
+const { category, products } = Astro.props;
+const categoryDescriptions: Record<string, string> = {
+  'kotelnye-truby': 'Котельные трубы и трубы для энергетического оборудования. Цены с НДС, складские остатки, размеры, марки стали, ГОСТ и ТУ.',
+  'besshovnye-truby': 'Бесшовные стальные трубы со склада. Актуальные цены с НДС, остатки, размеры, марки стали и нормативная документация.',
+  'listovoy-prokat': 'Листовой металлопрокат для промышленных предприятий. Цены с НДС, наличие, толщины, марки стали, ГОСТ и зарубежные стандарты.',
+  'sortovoy-metalloprokat': 'Сортовой металлопрокат: балки, швеллеры, уголки, круги и другие позиции. Цены с НДС и наличие на складах.',
+  'krany-i-klapany': 'Промышленные краны и клапаны в наличии. Характеристики, цены с НДС и информация о складе.',
+  'oborudovanie': 'Промышленное оборудование и комплектующие со склада. Характеристики, остатки и цены с НДС.',
+  'svarochnye-materialy': 'Сварочные материалы для промышленного применения. Марки, стандарты, наличие и цены с НДС.',
+};
+const headingDescription = categoryDescriptions[category.slug]
+  ?? `${category.name}: цены с НДС, характеристики и наличие на складах.`;
+const title = `${category.name} купить в Екатеринбурге — цены и наличие | ${siteConfig.name}`;
+const description = `${headingDescription} ${products.length} позиций в каталоге ${siteConfig.name}.`;
+const searchProducts = products.map((product) => ({
+  slug: product.slug,
+  name: product.name,
+  category: product.category,
+  categorySlug: product.categorySlug,
+  size: product.size,
+  steelGrade: product.steelGrade,
+  standards: product.standards,
+  searchText: product.searchText,
+  price: formatPriceRange(product.priceMin, product.priceMax, product.priceUnit),
+  quantity: formatQuantity(product.quantityTotal, product.priceUnit),
+  hasStock: product.quantityTotal !== null && product.quantityTotal > 0,
+  location: formatLocations(product.lots) || 'Склад: уточните у менеджера',
+}));
+const categorySchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: category.name,
+  description,
+  url: new URL(Astro.url.pathname, Astro.site).toString(),
+  numberOfItems: products.length,
+};
+---
+
+<BaseLayout title={title} description={description}>
+  <Breadcrumbs items={[{ label: 'Каталог', href: 'catalog/' }, { label: category.name }]} />
+  <header class="page-header shell">
+    <div>
+      <p class="eyebrow">Категория каталога · {catalog.updatedLabel}</p>
+      <h1>{category.name}</h1>
+      <p>{headingDescription}</p>
+    </div>
+  </header>
+  <section class="catalog-summary">
+    <div class="shell catalog-summary-inner">
+      <span><strong>{products.length}</strong> позиций</span>
+      <span><strong>С НДС</strong> цены</span>
+      <span><strong>{catalog.updatedLabel}</strong> актуальность</span>
+    </div>
+  </section>
+  <div class="shell catalog-page" id="catalog">
+    <CatalogSearch
+      client:load
+      products={searchProducts}
+      categories={catalog.categories}
+      baseUrl={import.meta.env.BASE_URL}
+      initialCategory={category.slug}
+      categoryRoutes
+      totalProductCount={catalog.products.length}
+    />
+  </div>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(categorySchema)} />
+  <ContactBand />
+</BaseLayout>

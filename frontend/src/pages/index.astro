@@ -95,7 +95,7 @@ const productImageByCategory: Record<string, string> = {
       </div>
       <div class="category-grid">
         {catalog.categories.map((category, index) => (
-          <a class="category-card" href={`${withBase('catalog/')}?category=${category.slug}#catalog`}>
+          <a class="category-card" href={withBase(`catalog/${category.slug}/`)}>
             <span class="category-index">{String(index + 1).padStart(2, '0')}</span>
             <h3>{category.name}</h3><span>{category.count} позиций</span><strong aria-hidden="true">↗</strong>
           </a>
