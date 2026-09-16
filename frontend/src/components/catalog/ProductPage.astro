@@ -30,6 +30,11 @@ const productSchema = {
   '@context': 'https://schema.org',
   '@type': 'Product',
   name: product.name,
+  sku: product.slug,
+  brand: {
+    '@type': 'Brand',
+    name: siteConfig.name,
+  },
   category: product.category,
   description,
   url: productUrl,
@@ -42,6 +47,10 @@ const productSchema = {
         : { lowPrice: product.priceMin, highPrice: product.priceMax }),
       availability: hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       url: productUrl,
+      seller: {
+        '@type': 'Organization',
+        name: siteConfig.legalName,
+      },
     },
   } : {}),
 };

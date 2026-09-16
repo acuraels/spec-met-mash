@@ -6,7 +6,7 @@ import { catalog } from '../data/catalog';
 import { siteConfig } from '../config/site';
 import { formatLocations, formatPriceRange, formatQuantity } from '../lib/format';
 import { withBase } from '../lib/paths';
-import { CheckCheck } from 'lucide-react';
+import { ArrowUpRight, CheckCheck } from 'lucide-react';
 
 const slides = [
   { src: withBase('slide1.jpg'), alt: 'Металлический круглый прокат на складе' },
@@ -37,13 +37,36 @@ const productImageByCategory: Record<string, string> = {
     <HeroSlider client:load slides={slides} />
     <div class="hero-shade"></div>
     <div class="shell hero-content">
-      <p class="eyebrow light">Поставки по регионам России</p>
-      <h1>Металлопрокат и трубная продукция оптом.</h1>
-      <p>Склады в Свердловской области и Подольске. Оплата с НДС.</p>
-      <div class="hero-actions">
-        <a class="button button-accent" href={withBase('catalog/')}>Перейти в каталог</a>
-        <a class="button button-outline-light" href={withBase(siteConfig.priceFile)} download>Скачать Excel-прайс</a>
+      <div class="hero-copy">
+        <p class="eyebrow light">Поставки по регионам России</p>
+        <h1>Металлопрокат и трубная продукция оптом</h1>
+        <p>Склады в Свердловской области и Подольске.<br class="hero-mobile-break" /> Оплата с НДС</p>
+        <div class="hero-actions">
+          <a class="button button-accent" href={withBase('catalog/')}>Перейти в каталог</a>
+          <a class="button button-outline-light" href={withBase(siteConfig.priceFile)} download>Скачать Excel-прайс</a>
+        </div>
       </div>
+      <aside class="hero-top-offers" aria-labelledby="hero-top-offers-title">
+        <div class="hero-top-offers-heading">
+          <span id="hero-top-offers-title">Топ-предложения</span>
+          <a href={withBase('catalog/')}>Все товары <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-top-offers-grid">
+          {featuredProducts.map((product) => (
+            <a class="hero-offer-card" href={withBase(`catalog/${product.slug}/`)}>
+              <img src={productImageByCategory[product.categorySlug] ?? slides[0].src} alt="" loading="eager" />
+              <span class="hero-offer-card-body">
+                <small>{product.category}</small>
+                <strong>{product.name}</strong>
+                <span class="hero-offer-card-footer">
+                  <b>{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</b>
+                  <span class="hero-offer-card-action">Купить <ArrowUpRight size={14} aria-hidden="true" /></span>
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </aside>
     </div>
   </section>
 
