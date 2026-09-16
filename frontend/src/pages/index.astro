@@ -30,6 +30,19 @@ const productImageByCategory: Record<string, string> = {
   'listovoy-prokat': slides[0].src,
   'sortovoy-metalloprokat': slides[1].src,
 };
+
+const productImageBySlug: Record<string, string> = {
+  'truba-60x6-st-12x1mf-tu-14-3r-55-2001': withBase('truba60x6.jpg'),
+  'balka-16dk2-heb-160-en-10034-s275j0-1-0143-en-10025-2': withBase('balka.jpg'),
+  'kvadrat-250-mm-stal-10g2': withBase('kvadrat.jpg'),
+  'truba-48x6-st-12x1mf-tu-14-3r-55-2001': withBase('48х6st12x1mf.jpg'),
+  'truba-273x25-st-20-tu-14-3r-55-2001': withBase('273х25st20.jpg'),
+  'list-100-mm-st-3sp-gost-19903-2015-st3sp5-sv': withBase('list100mm.jpg'),
+};
+
+const featuredImage = (slug: string, categorySlug: string) => (
+  productImageBySlug[slug] ?? productImageByCategory[categorySlug] ?? slides[0].src
+);
 ---
 
 <BaseLayout>
@@ -54,7 +67,7 @@ const productImageByCategory: Record<string, string> = {
         <div class="hero-top-offers-grid">
           {featuredProducts.map((product) => (
             <a class="hero-offer-card" href={withBase(`catalog/${product.slug}/`)}>
-              <img src={productImageByCategory[product.categorySlug] ?? slides[0].src} alt="" loading="eager" />
+              <img src={featuredImage(product.slug, product.categorySlug)} alt={product.name} loading="eager" />
               <span class="hero-offer-card-body">
                 <small>{product.category}</small>
                 <strong>{product.name}</strong>
@@ -80,7 +93,7 @@ const productImageByCategory: Record<string, string> = {
         {featuredProducts.map((product) => (
           <article class="featured-product">
             <a class="featured-product-image" href={withBase(`catalog/${product.slug}/`)}>
-              <img src={productImageByCategory[product.categorySlug] ?? slides[0].src} alt="" loading="lazy" />
+              <img src={featuredImage(product.slug, product.categorySlug)} alt={product.name} loading="lazy" />
               <span>В наличии</span>
             </a>
             <div class="featured-product-body">
