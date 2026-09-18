@@ -9,23 +9,55 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
+  ogType?: 'website' | 'product';
+  noindex?: boolean;
 }
 
 const {
   title = `${siteConfig.name} — металлопрокат и трубная продукция`,
   description = siteConfig.description,
-  image = `${import.meta.env.BASE_URL}slide1.jpg`,
+  image = `${import.meta.env.BASE_URL}${siteConfig.socialImageFile}`,
+  imageAlt = 'Металлопрокат и трубная продукция СПЕЦМЕТМАШ',
+  ogType = 'website',
+  noindex = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const homeUrl = new URL(import.meta.env.BASE_URL, Astro.site);
+const absoluteImage = new URL(image, Astro.site);
+const isIndexable = process.env.SITE_INDEXABLE !== 'false' && !noindex;
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
+const yandexVerification = process.env.YANDEX_VERIFICATION;
+const robotsContent = isIndexable
+  ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  : 'noindex, nofollow, noarchive';
 const utilityText = `${catalog.products.length} позиций, ${siteConfig.inventoryTonnage} тонны металлопроката и трубной продукции в наличии · Склады в Свердловской и Московской областях`;
-const organizationSchema = {
-  '@context': 'https://schema.org',
+const organizationId = new URL('#organization', homeUrl).toString();
+const websiteId = new URL('#website', homeUrl).toString();
+const pageId = new URL('#webpage', canonical).toString();
+const graph = [{
   '@type': 'Organization',
+  '@id': organizationId,
   name: siteConfig.legalName,
-  url: new URL(import.meta.env.BASE_URL, Astro.site).toString(),
+  alternateName: siteConfig.alternateName,
+  url: homeUrl.toString(),
+  logo: {
+    '@type': 'ImageObject',
+    url: new URL(`${import.meta.env.BASE_URL}${siteConfig.logoFile}`, Astro.site).toString(),
+  },
+  foundingDate: siteConfig.foundingDate,
+  taxID: siteConfig.requisites.inn,
   telephone: siteConfig.phone,
   email: siteConfig.email,
+  contactPoint: {
+    '@type': 'ContactPoint',
+    telephone: siteConfig.phone,
+    email: siteConfig.email,
+    contactType: 'sales',
+    availableLanguage: 'Russian',
+    areaServed: 'RU',
+  },
   address: {
     '@type': 'PostalAddress',
     streetAddress: 'ул. Транспортников, 56',
@@ -33,6 +65,31 @@ const organizationSchema = {
     addressRegion: 'Свердловская область',
     addressCountry: 'RU',
   },
+}, {
+  '@type': 'WebSite',
+  '@id': websiteId,
+  url: homeUrl.toString(),
+  name: siteConfig.name,
+  alternateName: siteConfig.alternateName,
+  inLanguage: siteConfig.language,
+  publisher: { '@id': organizationId },
+}, {
+  '@type': 'WebPage',
+  '@id': pageId,
+  url: canonical.toString(),
+  name: title,
+  description,
+  inLanguage: siteConfig.language,
+  isPartOf: { '@id': websiteId },
+  about: { '@id': organizationId },
+  primaryImageOfPage: {
+    '@type': 'ImageObject',
+    url: absoluteImage.toString(),
+  },
+}];
+const siteSchema = {
+  '@context': 'https://schema.org',
+  '@graph': graph,
 };
 ---
 
@@ -42,16 +99,30 @@ const organizationSchema = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
+    <meta name="robots" content={robotsContent} />
+    {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
+    {yandexVerification && <meta name="yandex-verification" content={yandexVerification} />}
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content="#0b0c0d" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={siteConfig.locale} />
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(image, Astro.site)} />
-    <link rel="icon" type="image/png" href={`${import.meta.env.BASE_URL}logo.png`} />
+    <meta property="og:image" content={absoluteImage} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    <link rel="icon" type="image/png" href={`${import.meta.env.BASE_URL}${siteConfig.logoFile}`} />
+    <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}${siteConfig.logoFile}`} />
+    <link rel="manifest" href={`${import.meta.env.BASE_URL}site.webmanifest`} />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(siteSchema)} />
   </head>
   <body>
     <a class="skip-link" href="#content">К содержимому</a>

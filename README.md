@@ -56,10 +56,15 @@ public/                  статические файлы
 | --- | --- | --- |
 | `SITE_URL` | `https://smetmash.ru` | Origin для canonical URL и sitemap |
 | `BASE_PATH` | `/` | Path, под которым публикуется сайт |
+| `SITE_INDEXABLE` | `true` | Разрешает индексацию production-сборки |
+| `GOOGLE_SITE_VERIFICATION` | пусто | Код подтверждения Google Search Console |
+| `YANDEX_VERIFICATION` | пусто | Код подтверждения Яндекс Вебмастера |
 
 GitHub Pages workflow использует `SITE_URL=https://acuraels.github.io` и
-`BASE_PATH=/spec-met-mash/`. Компоненты не должны содержать этот preview path
+`BASE_PATH=/spec-met-mash/`, а также `SITE_INDEXABLE=false`. Компоненты не должны содержать этот preview path
 вручную: для ссылок используется Astro `BASE_URL` или `withBase()`.
+
+SEO-настройки и действия после запуска production описаны в [SEO-инструкции](docs/seo.md).
 
 Для `.astro` файлов используйте официальное Astro extension для VS Code.
 Workspace настроен на TypeScript из корневого `node_modules`.

@@ -6,6 +6,7 @@ import { catalog } from '../data/catalog';
 import { siteConfig } from '../config/site';
 import { formatLocations, formatPriceRange, formatQuantity } from '../lib/format';
 import { withBase } from '../lib/paths';
+import { getProductImage } from '../lib/productImages';
 import { ArrowUpRight, CheckCheck } from 'lucide-react';
 
 const slides = [
@@ -24,25 +25,7 @@ const featuredProducts = catalog.products
   .sort((left, right) => (right.quantityTotal ?? 0) - (left.quantityTotal ?? 0))
   .slice(0, 6);
 
-const productImageByCategory: Record<string, string> = {
-  'kotelnye-truby': slides[2].src,
-  'besshovnye-truby': slides[2].src,
-  'listovoy-prokat': slides[0].src,
-  'sortovoy-metalloprokat': slides[1].src,
-};
-
-const productImageBySlug: Record<string, string> = {
-  'truba-60x6-st-12x1mf-tu-14-3r-55-2001': withBase('truba60x6.jpg'),
-  'balka-16dk2-heb-160-en-10034-s275j0-1-0143-en-10025-2': withBase('balka.jpg'),
-  'kvadrat-250-mm-stal-10g2': withBase('kvadrat.jpg'),
-  'truba-48x6-st-12x1mf-tu-14-3r-55-2001': withBase('48х6st12x1mf.jpg'),
-  'truba-273x25-st-20-tu-14-3r-55-2001': withBase('273х25st20.jpg'),
-  'list-100-mm-st-3sp-gost-19903-2015-st3sp5-sv': withBase('list100mm.jpg'),
-};
-
-const featuredImage = (slug: string, categorySlug: string) => (
-  productImageBySlug[slug] ?? productImageByCategory[categorySlug] ?? slides[0].src
-);
+const featuredImage = getProductImage;
 ---
 
 <BaseLayout>

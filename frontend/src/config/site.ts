@@ -1,6 +1,12 @@
 export const siteConfig = {
   name: 'СПЕЦМЕТМАШ',
+  alternateName: 'Спецметмаш',
   legalName: 'ООО «СПЕЦМЕТМАШ»',
+  locale: 'ru_RU',
+  language: 'ru',
+  foundingDate: '1998',
+  logoFile: 'logo.png',
+  socialImageFile: 'slide1.jpg',
   description: 'Поставка металлопроката и трубной продукции со склада и по регионам России.',
   phone: '+7 952 133-33-33',
   phoneHref: 'tel:+79521333333',

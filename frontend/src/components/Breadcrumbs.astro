@@ -4,6 +4,22 @@ import { withBase } from '../lib/paths';
 type Item = { label: string; href?: string };
 interface Props { items: Item[] }
 const { items } = Astro.props;
+const breadcrumbItems = [
+  { label: 'Главная', href: '' },
+  ...items,
+];
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbItems.map((item, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: item.label,
+    item: item.href === undefined
+      ? new URL(Astro.url.pathname, Astro.site).toString()
+      : new URL(withBase(item.href), Astro.site).toString(),
+  })),
+};
 ---
 
 <nav class="breadcrumbs shell" aria-label="Хлебные крошки">
@@ -16,3 +32,4 @@ const { items } = Astro.props;
     ))}
   </ol>
 </nav>
+<script is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />

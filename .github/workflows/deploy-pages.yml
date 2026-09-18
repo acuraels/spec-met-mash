@@ -21,6 +21,7 @@ jobs:
     env:
       SITE_URL: https://acuraels.github.io
       BASE_PATH: /spec-met-mash/
+      SITE_INDEXABLE: "false"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
