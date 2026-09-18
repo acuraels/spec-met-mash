@@ -4,6 +4,7 @@ import { siteConfig } from '../config/site';
 import HeaderNav from '../components/islands/HeaderNav';
 import Footer from '../components/Footer.astro';
 import { catalog } from '../data/catalog';
+import { serializeJsonLd } from '../lib/jsonLd';
 
 interface Props {
   title?: string;
@@ -122,7 +123,7 @@ const siteSchema = {
     <link rel="manifest" href={`${import.meta.env.BASE_URL}site.webmanifest`} />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(siteSchema)} />
+    <script is:inline type="application/ld+json" set:html={serializeJsonLd(siteSchema)} />
   </head>
   <body>
     <a class="skip-link" href="#content">К содержимому</a>

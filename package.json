@@ -3,14 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
+    "backend",
     "frontend",
     "packages/*"
   ],
   "scripts": {
     "dev": "npm run dev --workspace @spec-met-mash/frontend",
+    "dev:backend": "npm run dev --workspace @spec-met-mash/backend",
     "build": "npm run build --workspace @spec-met-mash/frontend",
+    "build:backend": "npm run build --workspace @spec-met-mash/backend",
     "preview": "npm run preview --workspace @spec-met-mash/frontend",
-    "check": "npm run check --workspace @spec-met-mash/frontend",
+    "check": "npm run check --workspace @spec-met-mash/frontend && npm run check --workspace @spec-met-mash/backend",
+    "admin:create": "npm run admin:create --workspace @spec-met-mash/backend --",
     "inspect:excel": "node scripts/inspect-excel.mjs",
     "verify:seo": "node scripts/verify-seo-build.mjs",
     "verify:preview": "node scripts/verify-pages-build.mjs"

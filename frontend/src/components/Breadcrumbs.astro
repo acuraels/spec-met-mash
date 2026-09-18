@@ -1,5 +1,6 @@
 ---
 import { withBase } from '../lib/paths';
+import { serializeJsonLd } from '../lib/jsonLd';
 
 type Item = { label: string; href?: string };
 interface Props { items: Item[] }
@@ -32,4 +33,4 @@ const breadcrumbSchema = {
     ))}
   </ol>
 </nav>
-<script is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+<script is:inline type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />

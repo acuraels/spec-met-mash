@@ -8,6 +8,7 @@ import { formatLocations, formatPrice, formatPriceRange, formatQuantity } from '
 import { siteConfig } from '../../config/site';
 import { withBase } from '../../lib/paths';
 import { getProductImage, hasSpecificProductImage } from '../../lib/productImages';
+import { serializeJsonLd } from '../../lib/jsonLd';
 
 interface Props {
   product: CatalogProduct;
@@ -136,6 +137,6 @@ const productSchema = {
     </section>
     <a class="back-link" href={withBase(`catalog/${product.categorySlug}/`)}>← Вернуться в раздел «{product.category}»</a>
   </article>
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(productSchema)} />
+  <script is:inline type="application/ld+json" set:html={serializeJsonLd(productSchema)} />
   <ContactBand />
 </BaseLayout>

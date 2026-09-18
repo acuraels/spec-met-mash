@@ -41,6 +41,9 @@ jobs:
       - name: Check frontend
         run: npm run check
 
+      - name: Build backend
+        run: npm run build:backend
+
       - name: Build GitHub Pages preview
         run: npm run build
 

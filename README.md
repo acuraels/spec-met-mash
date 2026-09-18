@@ -7,9 +7,9 @@ frontend-прототип; backend и Excel parser пока не реализу�
 
 ```text
 frontend/           Astro static frontend
-backend/            будущий Fastify backend
-packages/catalog/   будущая общая логика Excel-каталога
-infra/              будущая production-инфраструктура
+backend/            Fastify admin/backend
+packages/catalog/   общая логика Excel-каталога
+infra/              Nginx и production infrastructure
 docs/               архитектурная документация
 .github/workflows/  CI и временный GitHub Pages preview
 ```
@@ -28,6 +28,7 @@ npm run preview
 ```
 
 Development server по умолчанию доступен на `http://localhost:4321/`.
+Полный Docker-контур и кабинет описаны в [инструкции deployment](docs/deployment.md).
 
 ## Frontend
 

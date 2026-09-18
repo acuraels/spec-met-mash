@@ -23,5 +23,5 @@ export const siteConfig = {
     bank: 'ПАО КБ «УБРиР», г. Екатеринбург',
     bic: '046577795',
   },
-  priceFile: 'price-august.xls',
+  priceFile: process.env.PRICE_FILE ?? 'price-august.xls',
 } as const;

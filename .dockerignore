@@ -1,0 +1,12 @@
+.git
+.github
+.astro
+**/.astro
+**/dist
+node_modules
+**/node_modules
+.env
+.env.*
+!.env.example
+*.log
+docs

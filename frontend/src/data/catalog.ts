@@ -1,4 +1,8 @@
 import { parseExcelCatalog } from '@spec-met-mash/catalog';
 import { resolve } from 'node:path';
 
-export const catalog = parseExcelCatalog(resolve(process.cwd(), 'public', 'price-august.xls'));
+const sourceFile = process.env.CATALOG_FILE
+  ? resolve(process.env.CATALOG_FILE)
+  : resolve(process.cwd(), 'public', 'price-august.xls');
+
+export const catalog = parseExcelCatalog(sourceFile);

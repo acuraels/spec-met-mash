@@ -1,0 +1,40 @@
+FROM node:22-alpine AS dependencies
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package.json
+COPY backend/package.json backend/package.json
+COPY packages/catalog/package.json packages/catalog/package.json
+RUN npm ci
+
+FROM dependencies AS build
+COPY backend backend
+COPY frontend frontend
+COPY packages packages
+COPY scripts scripts
+RUN npm run build:backend \
+    && find backend/src frontend/src packages/catalog/src scripts -type f -exec sha256sum {} \; | sort | sha256sum | cut -d' ' -f1 > /app/.build-id
+
+FROM node:22-alpine AS runtime
+
+WORKDIR /app
+ENV NODE_ENV=production ASTRO_TELEMETRY_DISABLED=1 APP_ROOT=/app
+RUN apk add --no-cache su-exec
+
+COPY --from=build --chown=node:node /app/node_modules node_modules
+COPY --from=build --chown=node:node /app/package.json /app/package-lock.json ./
+COPY --from=build --chown=node:node /app/backend backend
+COPY --from=build --chown=node:node /app/frontend frontend
+COPY --from=build --chown=node:node /app/packages packages
+COPY --from=build --chown=node:node /app/scripts scripts
+COPY --from=build --chown=node:node /app/.build-id .build-id
+COPY infra/backend/entrypoint.sh /usr/local/bin/backend-entrypoint
+RUN chmod +x /usr/local/bin/backend-entrypoint
+
+VOLUME ["/srv/uploads", "/srv/site"]
+EXPOSE 3000
+ENTRYPOINT ["backend-entrypoint"]
+CMD ["npm", "run", "start", "--workspace", "@spec-met-mash/backend"]
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"

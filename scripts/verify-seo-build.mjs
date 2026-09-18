@@ -3,7 +3,9 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const distDirectory = join(repositoryRoot, 'frontend', 'dist');
+const distDirectory = process.env.FRONTEND_DIST_DIR
+  ? resolve(process.env.FRONTEND_DIST_DIR)
+  : join(repositoryRoot, 'frontend', 'dist');
 const siteUrl = process.env.SITE_URL ?? 'https://smetmash.ru';
 const basePath = normalizeBase(process.env.BASE_PATH ?? '/');
 const indexable = process.env.SITE_INDEXABLE !== 'false';

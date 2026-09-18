@@ -7,6 +7,7 @@ import CatalogSearch from '../islands/CatalogSearch';
 import { catalog } from '../../data/catalog';
 import { formatLocations, formatPriceRange, formatQuantity } from '../../lib/format';
 import { siteConfig } from '../../config/site';
+import { serializeJsonLd } from '../../lib/jsonLd';
 
 interface Props {
   category: CatalogCategory;
@@ -78,6 +79,6 @@ const categorySchema = {
       totalProductCount={catalog.products.length}
     />
   </div>
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(categorySchema)} />
+  <script is:inline type="application/ld+json" set:html={serializeJsonLd(categorySchema)} />
   <ContactBand />
 </BaseLayout>
