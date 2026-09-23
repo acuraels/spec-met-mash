@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { cp, copyFile, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, copyFile, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { parseExcelCatalog } from '@spec-met-mash/catalog';
 import { config } from './config.js';
@@ -70,7 +70,9 @@ export async function publishCatalog(
 
     try {
       await run('npm', ['run', 'build'], buildEnvironment);
-      await copyFile(upload.storage_path, join(stagingDirectory, publicPriceFile));
+      const publicPricePath = join(stagingDirectory, publicPriceFile);
+      await copyFile(upload.storage_path, publicPricePath);
+      await chmod(publicPricePath, 0o644);
       await run('node', ['scripts/verify-seo-build.mjs'], buildEnvironment);
       await cp(stagingDirectory, releaseDirectory, { recursive: true, force: false, errorOnExist: true });
       await activateRelease(releaseDirectory, upload.id);
