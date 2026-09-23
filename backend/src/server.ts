@@ -305,8 +305,24 @@ app.setNotFoundHandler(async (request, reply) => {
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error(error);
-  if (request.url.startsWith('/admin')) return html(reply.code(500), loginPage({ error: 'Внутренняя ошибка. Повторите попытку позже.' }));
-  return reply.code(500).send({ error: 'Internal server error' });
+  let statusCode = 500;
+  if (typeof error === 'object' && error !== null && 'statusCode' in error) {
+    const errorStatusCode = error.statusCode;
+    if (typeof errorStatusCode === 'number' && errorStatusCode >= 400 && errorStatusCode < 500) {
+      statusCode = errorStatusCode;
+    }
+  }
+
+  if (request.url.startsWith('/admin')) {
+    const message = statusCode === 429
+      ? 'Слишком много попыток входа. Подождите 15 минут и повторите попытку.'
+      : 'Внутренняя ошибка. Повторите попытку позже.';
+    return html(reply.code(statusCode), loginPage({ error: message }));
+  }
+
+  return reply.code(statusCode).send({
+    error: statusCode === 429 ? 'Too many requests' : 'Internal server error',
+  });
 });
 
 await connectDatabase();
