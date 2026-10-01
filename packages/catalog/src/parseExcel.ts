@@ -3,26 +3,84 @@ import { basename } from 'node:path';
 import * as XLSX from 'xlsx';
 import { z } from 'zod';
 import { compactText, createSlug, normalizeSearch } from './normalize';
-import type { Catalog, CatalogCategory, CatalogLot, CatalogProduct } from './types';
+import type {
+  Catalog,
+  CatalogCategory,
+  CatalogLot,
+  CatalogProduct,
+  PriceUnit,
+  StockStatus,
+} from './types';
+
+const catalogSheetName = 'Каталог';
+const expectedHeaders = [
+  'Категория',
+  'Наименование',
+  'Количество',
+  'Ед. количества',
+  'Цена',
+  'Ед. цены',
+  'Склад',
+  'Размер / характеристика',
+  'Марка стали',
+  'ГОСТ / ТУ',
+  'Статус',
+  'Примечание',
+] as const;
+
+const categoryDefinitions = [
+  { name: 'Котельные трубы', slug: 'kotelnye-truby' },
+  { name: 'Бесшовные трубы', slug: 'besshovnye-truby' },
+  { name: 'Электросварные трубы', slug: 'elektrosvarnye-truby' },
+  { name: 'Профильные трубы', slug: 'profilnye-truby' },
+  { name: 'Листовой прокат', slug: 'listovoy-prokat' },
+  { name: 'Лента и полоса', slug: 'lenta-i-polosa' },
+  { name: 'Сортовой металлопрокат', slug: 'sortovoy-metalloprokat' },
+  { name: 'Детали трубопроводов', slug: 'detali-truboprovodov' },
+  { name: 'Сварочные материалы', slug: 'svarochnye-materialy' },
+  { name: 'Крепёж', slug: 'krepezh' },
+  { name: 'Трубопроводная арматура', slug: 'truboprovodnaya-armatura' },
+  { name: 'Оборудование', slug: 'oborudovanie' },
+  { name: 'Прочее', slug: 'prochee' },
+] as const;
+
+const categoryByName = new Map(
+  categoryDefinitions.map((definition) => [normalizeSearch(definition.name), definition]),
+);
+
+const unitByName = new Map<string, PriceUnit>([
+  ['т', 'ton'],
+  ['тонна', 'ton'],
+  ['тонны', 'ton'],
+  ['шт', 'piece'],
+  ['штука', 'piece'],
+  ['штуки', 'piece'],
+  ['м', 'meter'],
+  ['метр', 'meter'],
+  ['метры', 'meter'],
+  ['кг', 'kilogram'],
+  ['килограмм', 'kilogram'],
+  ['килограммы', 'kilogram'],
+]);
+
+const statusByName = new Map<string, StockStatus | null>([
+  ['в наличии', 'in_stock'],
+  ['под заказ', 'on_order'],
+  ['резерв', null],
+  ['снят с продажи', null],
+]);
 
 const cellSchema = z.union([z.string(), z.number(), z.date(), z.null(), z.undefined()]);
 const rowSchema = z.array(cellSchema).max(32);
-
-const categoryDefinitions = [
-  { match: 'трубы котельные', name: 'Котельные трубы', slug: 'kotelnye-truby' },
-  { match: 'трубы бесшовные', name: 'Бесшовные трубы', slug: 'besshovnye-truby' },
-  { match: 'лист', name: 'Листовой прокат', slug: 'listovoy-prokat' },
-  { match: 'балка', name: 'Сортовой металлопрокат', slug: 'sortovoy-metalloprokat' },
-  { match: 'краны шаровые', name: 'Краны и клапаны', slug: 'krany-i-klapany' },
-  { match: 'гидроцилинд', name: 'Промышленное оборудование', slug: 'oborudovanie' },
-  { match: 'сварочные материалы', name: 'Сварочные материалы', slug: 'svarochnye-materialy' },
-] as const;
 
 type CategoryDefinition = (typeof categoryDefinitions)[number];
 
 type ParsedRow = {
   name: string;
   category: CategoryDefinition;
+  size: string;
+  steelGrade: string;
+  standards: string[];
   lot: CatalogLot;
 };
 
@@ -32,86 +90,89 @@ type ParseExcelCatalogOptions = {
 
 export function parseExcelCatalog(filePath: string, options: ParseExcelCatalogOptions = {}): Catalog {
   const workbook = XLSX.read(readFileSync(filePath), { cellDates: true });
-  const sheetName = workbook.SheetNames[0];
+  const sheet = workbook.Sheets[catalogSheetName];
 
-  if (!sheetName) {
-    throw new Error(`Catalog error: workbook ${basename(filePath)} has no sheets.`);
+  if (!sheet) {
+    throw new Error(`Ошибка каталога: в файле ${basename(filePath)} нет листа «${catalogSheetName}».`);
   }
 
-  const sheet = workbook.Sheets[sheetName];
+  assertNoFormulas(sheet);
+
   const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: null,
     raw: true,
   });
 
+  const headerRow = parseRowCells(rawRows[0], 1);
+  validateHeaders(headerRow);
+
   const rows: ParsedRow[] = [];
-  let currentCategory: CategoryDefinition | null = null;
-  let currentPriceUnit: CatalogLot['priceUnit'] = 'other';
 
-  rawRows.forEach((rawRow, index) => {
-    const parsed = rowSchema.safeParse(rawRow);
+  rawRows.slice(1).forEach((rawRow, rowIndex) => {
+    const excelRow = rowIndex + 2;
+    const values = parseRowCells(rawRow, excelRow);
+    if (values.every((value) => !cellText(value))) return;
 
-    if (!parsed.success) {
-      throw new Error(
-        `Catalog error: sheet "${sheetName}", row ${index + 1} has unsupported cell data.`,
-      );
+    if (values.slice(expectedHeaders.length).some((value) => cellText(value))) {
+      throw new Error(`Ошибка каталога: строка ${excelRow} содержит данные за пределами 12 утверждённых колонок.`);
     }
 
-    const values = parsed.data.map(cellText);
-    const firstCell = compactText(values[0] ?? '');
-    const quantityHeader = normalizeSearch(values[1] ?? '');
-    const priceHeader = normalizeSearch(values[3] ?? '');
-
-    if (/колич/.test(quantityHeader) && /цена/.test(priceHeader)) {
-      currentCategory = findCategory(firstCell);
-      currentPriceUnit = inferHeaderPriceUnit(quantityHeader, priceHeader);
-
-      if (!currentCategory) {
-        throw new Error(
-          `Catalog error: sheet "${sheetName}", row ${index + 1}: unknown category "${firstCell}".`,
-        );
-      }
-
-      return;
+    const categoryText = requiredText(values[0], excelRow, expectedHeaders[0]);
+    const category = categoryByName.get(normalizeSearch(categoryText));
+    if (!category) {
+      throw new Error(`Ошибка каталога: строка ${excelRow}, неизвестная категория «${categoryText}».`);
     }
 
-    if (!currentCategory || !firstCell) {
-      return;
+    const name = requiredText(values[1], excelRow, expectedHeaders[1]);
+    const quantityValue = requiredNumber(values[2], excelRow, expectedHeaders[2], true);
+    const quantityUnit = requiredUnit(values[3], excelRow, expectedHeaders[3]);
+    const price = optionalPrice(values[4], excelRow);
+    const priceUnit = requiredUnit(values[5], excelRow, expectedHeaders[5]);
+    const location = requiredText(values[6], excelRow, expectedHeaders[6]);
+    const size = optionalText(values[7]);
+    const steelGrade = optionalText(values[8]);
+    const standards = splitStandards(optionalText(values[9]));
+    const statusText = requiredText(values[10], excelRow, expectedHeaders[10]);
+    const normalizedStatus = normalizeSearch(statusText);
+
+    if (!statusByName.has(normalizedStatus)) {
+      throw new Error(`Ошибка каталога: строка ${excelRow}, неизвестный статус «${statusText}».`);
     }
 
-    const quantity = compactText(values[1] ?? '');
-    const length = compactText(values[2] ?? '');
-    const priceText = compactText(values[3] ?? '');
-    const location = compactText(values[4] ?? '');
-    const note = compactText(values[5] ?? '');
-
-    if (!quantity && !length && !priceText && !location && !note) {
-      return;
+    const status = statusByName.get(normalizedStatus);
+    if (status === null || status === undefined) return;
+    if (status === 'in_stock' && quantityValue <= 0) {
+      throw new Error(`Ошибка каталога: строка ${excelRow}, для статуса «В наличии» количество должно быть больше нуля.`);
     }
 
     rows.push({
-      name: firstCell,
-      category: currentCategory,
+      name,
+      category,
+      size,
+      steelGrade,
+      standards,
       lot: {
-        row: index + 1,
-        quantity,
-        quantityValue: parseQuantity(quantity),
-        length,
-        price: parsePrice(priceText),
-        priceText,
-        priceUnit: inferPriceUnit(quantity, priceText, currentPriceUnit),
+        row: excelRow,
+        quantity: formatRawNumber(quantityValue),
+        quantityValue,
+        quantityUnit,
+        length: size,
+        price,
+        priceText: '',
+        priceUnit,
         location,
-        note,
+        status,
+        note: optionalText(values[11]),
       },
     });
   });
 
   if (rows.length === 0) {
-    throw new Error(`Catalog error: sheet "${sheetName}" does not contain product rows.`);
+    throw new Error(`Ошибка каталога: лист «${catalogSheetName}» не содержит публикуемых товарных позиций.`);
   }
 
-  const products = groupProducts(rows);
+  const products = buildProducts(rows);
   const categories = buildCategories(products);
   const updatedAt = resolveUpdatedAt(workbook, filePath, options.updatedAt);
 
@@ -121,200 +182,136 @@ export function parseExcelCatalog(filePath: string, options: ParseExcelCatalogOp
     sourceFile: basename(filePath),
     updatedAt: updatedAt.toISOString(),
     updatedLabel: formatUpdatedDate(updatedAt),
-    sheetName,
+    sheetName: catalogSheetName,
   };
+}
+
+function parseRowCells(rawRow: unknown, row: number): z.infer<typeof rowSchema> {
+  const parsed = rowSchema.safeParse(rawRow ?? []);
+  if (!parsed.success) {
+    throw new Error(`Ошибка каталога: строка ${row} содержит неподдерживаемые данные.`);
+  }
+  return parsed.data;
+}
+
+function validateHeaders(values: z.infer<typeof rowSchema>): void {
+  const actual = values.slice(0, expectedHeaders.length).map(cellText);
+  const hasExtraHeaders = values.slice(expectedHeaders.length).some((value) => cellText(value));
+  const mismatch = expectedHeaders.findIndex((header, index) => actual[index] !== header);
+
+  if (mismatch >= 0 || hasExtraHeaders || actual.length !== expectedHeaders.length) {
+    const expected = expectedHeaders.join(' | ');
+    throw new Error(`Ошибка каталога: заголовки листа «${catalogSheetName}» не соответствуют шаблону. Ожидается: ${expected}.`);
+  }
+}
+
+function assertNoFormulas(sheet: XLSX.WorkSheet): void {
+  for (const [address, cell] of Object.entries(sheet)) {
+    if (!address.startsWith('!') && cell?.f) {
+      throw new Error(`Ошибка каталога: формулы не поддерживаются (ячейка ${address}). Вставьте готовое значение.`);
+    }
+  }
 }
 
 function cellText(value: z.infer<typeof cellSchema>): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString();
-  return String(value);
+  return compactText(String(value));
 }
 
-function findCategory(value: string): CategoryDefinition | null {
-  const normalized = normalizeSearch(value);
-  return categoryDefinitions.find(({ match }) => normalized.includes(match)) ?? null;
+function requiredText(value: z.infer<typeof cellSchema>, row: number, column: string): string {
+  const result = cellText(value);
+  if (!result) throw new Error(`Ошибка каталога: строка ${row}, не заполнена колонка «${column}».`);
+  return result;
 }
 
-function parsePrice(value: string): number | null {
-  const match = value.match(/[\d][\d\s,.]*/);
-  if (!match) return null;
-
-  const numeric = match[0].replace(/\s/g, '').replace(/,/g, '');
-  const price = Number(numeric);
-  return Number.isFinite(price) ? Math.round(price) : null;
+function optionalText(value: z.infer<typeof cellSchema>): string {
+  return cellText(value);
 }
 
-function parseQuantity(value: string): number | null {
-  const match = value.match(/[\d][\d\s,.]*/);
-  if (!match) return null;
-
-  let numeric = match[0].replace(/\s/g, '');
-  if (numeric.includes('.') && numeric.includes(',')) {
-    numeric = numeric.replace(/,/g, '');
-  } else if (numeric.includes(',')) {
-    numeric = numeric.replace(',', '.');
+function requiredNumber(
+  value: z.infer<typeof cellSchema>,
+  row: number,
+  column: string,
+  allowZero: boolean,
+): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (!allowZero && value === 0)) {
+    throw new Error(`Ошибка каталога: строка ${row}, в колонке «${column}» должно быть число${allowZero ? ' не меньше нуля' : ' больше нуля'}.`);
   }
-
-  const quantity = Number(numeric);
-  return Number.isFinite(quantity) ? quantity : null;
+  return value;
 }
 
-function inferHeaderPriceUnit(quantityHeader: string, priceHeader: string): CatalogLot['priceUnit'] {
-  return detectPriceUnit(quantityHeader) ?? detectPriceUnit(priceHeader) ?? 'other';
+function optionalPrice(value: z.infer<typeof cellSchema>, row: number): number | null {
+  if (value === null || value === undefined || cellText(value) === '') return null;
+  return requiredNumber(value, row, expectedHeaders[4], false);
 }
 
-function inferPriceUnit(
-  quantity: string,
-  priceText: string,
-  fallback: CatalogLot['priceUnit'],
-): CatalogLot['priceUnit'] {
-  return detectPriceUnit(priceText) ?? detectPriceUnit(quantity) ?? fallback;
+function requiredUnit(value: z.infer<typeof cellSchema>, row: number, column: string): PriceUnit {
+  const text = requiredText(value, row, column);
+  const unit = unitByName.get(normalizeSearch(text));
+  if (!unit) throw new Error(`Ошибка каталога: строка ${row}, неизвестная единица «${text}» в колонке «${column}».`);
+  return unit;
 }
 
-function detectPriceUnit(value: string): CatalogLot['priceUnit'] | null {
-  const normalized = normalizeSearch(value);
-  if (/шт|штук/.test(normalized)) return 'piece';
-  if (/тонн|(?:^|\s)т(?:\s|$)/.test(normalized)) return 'ton';
-  if (/руб\s*\/?\s*м|за\s+метр/.test(normalized)) return 'meter';
-  return null;
+function splitStandards(value: string): string[] {
+  return [...new Set(value.split(/[;\n]+/).map(compactText).filter(Boolean))];
 }
 
-function groupProducts(rows: ParsedRow[]): CatalogProduct[] {
-  const groups = new Map<string, ParsedRow[]>();
+function formatRawNumber(value: number): string {
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6 }).format(value);
+}
 
-  rows.forEach((row) => {
-    const key = `${row.category.slug}:${normalizeSearch(row.name)}`;
-    const group = groups.get(key) ?? [];
-    group.push(row);
-    groups.set(key, group);
-  });
-
+function buildProducts(rows: ParsedRow[]): CatalogProduct[] {
   const usedSlugs = new Set<string>();
 
-  return [...groups.entries()].map(([key, group]) => {
-    const first = group[0];
-    let slug = createSlug(first.name) || `product-${first.lot.row}`;
-
-    if (usedSlugs.has(slug)) {
-      slug = `${slug}-${stableHash(key)}`;
-    }
-    usedSlugs.add(slug);
-
-    const lots = group.map(({ lot }) => lot);
-    const prices = lots.flatMap(({ price }) => (price === null ? [] : [price]));
-    const quantities = lots.flatMap(({ quantityValue }) => (
-      quantityValue === null ? [] : [quantityValue]
-    ));
-    const priceUnits = new Set(lots.map(({ priceUnit }) => priceUnit));
-    const size = extractSize(first.name);
-    const steelGrade = extractSteelGrade(first.name);
-    const standards = extractStandards(first.name);
+  return rows.map((row) => {
+    const baseSlug = createSlug(row.name) || `product-${row.lot.row}`;
+    const slug = uniqueSlug(baseSlug, usedSlugs);
 
     return {
-      id: `${first.category.slug}-${first.lot.row}`,
+      id: `${row.category.slug}-${row.lot.row}`,
       slug,
-      name: first.name,
-      category: first.category.name,
-      categorySlug: first.category.slug,
-      size,
-      steelGrade,
-      standards,
+      name: row.name,
+      category: row.category.name,
+      categorySlug: row.category.slug,
+      size: row.size,
+      steelGrade: row.steelGrade,
+      standards: row.standards,
       searchText: normalizeSearch([
-        first.name,
-        first.category.name,
-        size,
-        steelGrade,
-        ...standards,
-        ...lots.flatMap(({ quantity, length, location, note }) => [quantity, length, location, note]),
+        row.name,
+        row.category.name,
+        row.size,
+        row.steelGrade,
+        ...row.standards,
+        row.lot.quantity,
+        row.lot.location,
+        row.lot.note,
       ].join(' ')),
-      priceMin: prices.length ? Math.min(...prices) : null,
-      priceMax: prices.length ? Math.max(...prices) : null,
-      priceUnit: priceUnits.size === 1 ? lots[0].priceUnit : 'other',
-      quantityTotal: quantities.length
-        ? quantities.reduce((total, quantity) => total + quantity, 0)
-        : null,
-      lots,
+      priceMin: row.lot.price,
+      priceMax: row.lot.price,
+      priceUnit: row.lot.priceUnit,
+      quantityTotal: row.lot.quantityValue,
+      quantityUnit: row.lot.quantityUnit,
+      status: row.lot.status,
+      lots: [row.lot],
     } satisfies CatalogProduct;
   });
 }
 
-function extractSize(value: string): string {
-  const internationalProfile = value.match(/\b(?:HEA|HEB|HEM|IPE|IPN)\s*-?\s*\d+(?:[.,]\d+)?\b/i);
-  if (internationalProfile) return compactText(internationalProfile[0]).toUpperCase();
-
-  const nominalDiameter = value.match(
-    /(?:^|[\s(/])((?:ДУ|ДН|DN)\s*-?\s*\d+(?:[.,]\d+)?)(?=$|[\s,;)])/i,
-  );
-  if (nominalDiameter) {
-    return compactText(nominalDiameter[1])
-      .replace(/^(?:ДУ|ДН|DN)\s*-?\s*/i, 'Ду')
-      .replace(',', '.');
+function uniqueSlug(baseSlug: string, usedSlugs: Set<string>): string {
+  if (!usedSlugs.has(baseSlug)) {
+    usedSlugs.add(baseSlug);
+    return baseSlug;
   }
 
-  const millimeters = value.match(
-    /(?:^|\s)(?:ЛИСТ|КРУГ|КВАДРАТ|ШЕСТИГРАННИК)\s+(\d+(?:[.,]\d+)?)\s*ММ(?=$|[\s/]|AISI)/i,
-  );
-  if (millimeters) return `${millimeters[1].replace(',', '.')} мм`;
-
-  const dimensions = value.match(
-    /(\d+(?:[.,]\d+)?(?:\s*[xх×*]\s*\d+(?:[.,]\d+)?){1,2})(?![\dА-ЯA-Z])/i,
-  );
-  if (dimensions) {
-    return dimensions[1]
-      .replace(/\s*[xх×*]\s*/gi, '×')
-      .replace(/,/g, '.');
+  let candidate = `${baseSlug}-2`;
+  let occurrence = 2;
+  while (usedSlugs.has(candidate)) {
+    occurrence += 1;
+    candidate = `${baseSlug}-${occurrence}`;
   }
-
-  const beamProfile = value.match(/(?:^|\s)БАЛКА\s+(\d+(?:ДК|К|Ш|Б|М)\d*)(?=$|\s)/i);
-  if (beamProfile) return beamProfile[1].toUpperCase();
-
-  const channel = value.match(/(?:^|\s)ШВЕЛЛЕР\s+(\d+\s*[ПУ])(?=$|\s)/i);
-  if (channel) return compactText(channel[1]).toUpperCase();
-
-  return '';
-}
-
-function extractSteelGrade(value: string): string {
-  const explicit = value.match(
-    /(?:^|\s)ст(?:аль)?\.?\s*(\d[0-9А-ЯA-Z-]*)(?=$|[\s,;/)])/i,
-  );
-  if (explicit) return explicit[1].toUpperCase();
-
-  const aisi = value.match(/\bAISI\s*\d+[A-Z]?\b/i);
-  if (aisi) return compactText(aisi[0]).toUpperCase();
-
-  const european = value.match(/\b(?:S|P)\d{3}[A-Z0-9-]*\b/i);
-  if (european) return european[0].toUpperCase();
-
-  const alloyCandidates = [...value.matchAll(
-    /(?:^|[^0-9А-ЯA-Z])(\d{1,2}(?:Х|Г|С|М|Н|Т|Ф|К|В|Ю|Ч|Д|Р|Л|Б|А|Ц|П|Э|И)[0-9А-Я-]*)(?=$|[^0-9А-ЯA-Z])/gi,
-  )].map((match) => match[1]);
-  const alloy = alloyCandidates.find(
-    (candidate) => !/^\d+Х\d+(?:[.,]\d+)?$/i.test(candidate),
-  );
-  return alloy?.toUpperCase() ?? '';
-}
-
-function extractStandards(value: string): string[] {
-  const matches = value.match(
-    /(?:ГОСТ(?:\s+Р)?|ТУ|ОСТ|СТП|[ЕE][НN]|[АA][СS][ТT][МM])\s*-?\s*[А-ЯA-Z]?-?\d[\dА-ЯA-Z./-]*/gi,
-  ) ?? [];
-
-  return [...new Set(matches.map(normalizeStandard))];
-}
-
-function normalizeStandard(value: string): string {
-  return compactText(value)
-    .toUpperCase()
-    .replace(/^[ЕE][НN](?=\s)/, 'EN')
-    .replace(/^[АA][СS][ТT][МM](?=\s)/, 'ASTM')
-    .replace(/^ASTM\s+А-/, 'ASTM A-')
-    .replace(/\/(?=[SP]\d)[^\s]*$/i, '')
-    .replace(
-      /\/(?=\d{1,2}(?:Х|Г|С|М|Н|Т|Ф|К|В|Ю|Ч|Д|Р|Л|Б|А|Ц|П|Э|И))[^\s]*$/i,
-      '',
-    );
+  usedSlugs.add(candidate);
+  return candidate;
 }
 
 function buildCategories(products: CatalogProduct[]): CatalogCategory[] {
@@ -325,15 +322,6 @@ function buildCategories(products: CatalogProduct[]): CatalogCategory[] {
       count: products.filter((product) => product.categorySlug === slug).length,
     }))
     .filter(({ count }) => count > 0);
-}
-
-function stableHash(value: string): string {
-  let hash = 2166136261;
-  for (const character of value) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(36).slice(0, 6);
 }
 
 function resolveUpdatedAt(workbook: XLSX.WorkBook, filePath: string, override?: Date): Date {

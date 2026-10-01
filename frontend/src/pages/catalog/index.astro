@@ -18,8 +18,10 @@ const searchProducts = catalog.products.map((product) => ({
   standards: product.standards,
   searchText: product.searchText,
   price: formatPriceRange(product.priceMin, product.priceMax, product.priceUnit),
-  quantity: formatQuantity(product.quantityTotal, product.priceUnit),
-  hasStock: product.quantityTotal !== null && product.quantityTotal > 0,
+  quantity: product.status === 'on_order'
+    ? 'Под заказ'
+    : formatQuantity(product.quantityTotal, product.quantityUnit),
+  hasStock: product.status === 'in_stock' && product.quantityTotal !== null && product.quantityTotal > 0,
   location: formatLocations(product.lots) || 'Склад: уточните у менеджера',
 }));
 ---

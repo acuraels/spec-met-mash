@@ -1,0 +1,34 @@
+<aside class="cookie-notice" data-cookie-notice hidden aria-label="Уведомление об использовании cookie">
+  <div class="cookie-notice-copy">
+    <strong>Мы используем файлы cookie</strong>
+    <p>Они помогают сайту работать корректно и сохранять выбранные настройки.</p>
+  </div>
+  <button class="button button-accent cookie-notice-accept" type="button" data-cookie-accept>
+    Принять
+  </button>
+</aside>
+
+<script>
+  const consentKey = 'smm_cookie_consent';
+  const notice = document.querySelector<HTMLElement>('[data-cookie-notice]');
+  const acceptButton = notice?.querySelector<HTMLButtonElement>('[data-cookie-accept]');
+
+  let hasConsent = false;
+  try {
+    hasConsent = window.localStorage.getItem(consentKey) === 'accepted';
+  } catch {
+    hasConsent = false;
+  }
+
+  if (notice && !hasConsent) notice.hidden = false;
+
+  acceptButton?.addEventListener('click', () => {
+    try {
+      window.localStorage.setItem(consentKey, 'accepted');
+    } catch {
+      // The notice can still be dismissed when browser storage is unavailable.
+    }
+    if (notice) notice.hidden = true;
+    window.dispatchEvent(new CustomEvent('smm:cookie-consent', { detail: 'accepted' }));
+  });
+</script>

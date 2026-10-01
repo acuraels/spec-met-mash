@@ -15,16 +15,23 @@ interface Props {
 }
 
 const { product } = Astro.props;
-const availability = formatQuantity(product.quantityTotal, product.priceUnit);
+const isOnOrder = product.status === 'on_order';
+const availability = isOnOrder ? 'Под заказ' : formatQuantity(product.quantityTotal, product.quantityUnit);
 const warehouse = formatLocations(product.lots);
-const hasStock = product.quantityTotal !== null && product.quantityTotal > 0;
+const hasStock = product.status === 'in_stock' && product.quantityTotal !== null && product.quantityTotal > 0;
 const price = formatPriceRange(product.priceMin, product.priceMax, product.priceUnit);
-const title = `${product.name} купить в Екатеринбурге — цена, наличие | ${siteConfig.name}`;
+const productsWithSameName = catalog.products.filter((item) => item.name === product.name);
+const duplicatePosition = productsWithSameName.findIndex((item) => item.id === product.id) + 1;
+const duplicateQualifier = productsWithSameName.length > 1 ? ` — позиция ${duplicatePosition}` : '';
+const title = `${product.name}${duplicateQualifier} купить в Екатеринбурге — цена, наличие | ${siteConfig.name}`;
 const description = [
   `${product.name}.`,
+  duplicateQualifier ? `Позиция ${duplicatePosition} в актуальном прайс-листе.` : '',
   product.steelGrade ? `Марка стали ${product.steelGrade}.` : '',
   product.standards.length ? `${product.standards.join(', ')}.` : '',
-  `В наличии ${availability}${warehouse ? ` на складе ${warehouse}` : ''}.`,
+  isOnOrder
+    ? `Поставка под заказ${warehouse ? ` со склада ${warehouse}` : ''}.`
+    : `В наличии ${availability}${warehouse ? ` на складе ${warehouse}` : ''}.`,
   product.priceMin === null ? 'Цена по запросу с НДС.' : `Цена ${price} с НДС.`,
 ].filter(Boolean).join(' ');
 const productUrl = new URL(Astro.url.pathname, Astro.site).toString();
@@ -51,7 +58,9 @@ const productSchema = {
       ...(product.priceMin === product.priceMax
         ? { price: product.priceMin }
         : { lowPrice: product.priceMin, highPrice: product.priceMax }),
-      availability: hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability: isOnOrder
+        ? 'https://schema.org/PreOrder'
+        : hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       url: productUrl,
       seller: {
@@ -88,7 +97,7 @@ const productSchema = {
         </div>
       </div>
       <aside class="product-offer">
-        <div class="product-availability"><i class:list={[{ active: hasStock }]} aria-hidden="true"></i><strong>В наличии: {availability}</strong></div>
+        <div class="product-availability"><i class:list={[{ active: hasStock }]} aria-hidden="true"></i><strong>{isOnOrder ? availability : `В наличии: ${availability}`}</strong></div>
         <strong class="product-price">{price}</strong>
         <span class="product-vat-label">Цена с НДС</span>
         <div class="product-stock-meta">
@@ -124,7 +133,7 @@ const productSchema = {
           <thead><tr><th>Количество</th><th>Длина / раскрой</th><th>Цена с НДС</th><th>Склад</th><th>Примечание</th></tr></thead>
           <tbody>{product.lots.map((lot) => (
             <tr>
-              <td>{lot.quantityValue === null ? lot.quantity || '—' : formatQuantity(lot.quantityValue, lot.priceUnit)}</td>
+              <td>{lot.quantityValue === null ? lot.quantity || '—' : formatQuantity(lot.quantityValue, lot.quantityUnit)}</td>
               <td>{lot.length || '—'}</td>
               <td><strong>{lot.price === null ? lot.priceText || 'По запросу' : formatPrice(lot.price, lot.priceUnit)}</strong></td>
               <td>{lot.location || '—'}</td>

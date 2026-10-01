@@ -120,12 +120,22 @@ export async function refreshPublishedCatalogIfRequired(): Promise<void> {
     .catch(() => null);
   if (marker?.buildId === buildId) return;
 
-  const result = await db.query<{ id: string; created_by: string }>(
-    `SELECT id, created_by FROM catalog_uploads
+  const result = await db.query<{ id: string; created_by: string; storage_path: string }>(
+    `SELECT id, created_by, storage_path FROM catalog_uploads
       WHERE status = 'published' ORDER BY published_at DESC LIMIT 1`,
   );
   const upload = result.rows[0];
-  if (upload) await publishCatalog(upload.id, upload.created_by, undefined, true);
+  if (!upload) return;
+
+  try {
+    parseExcelCatalog(upload.storage_path);
+    await publishCatalog(upload.id, upload.created_by, undefined, true);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(
+      `Не удалось пересобрать ранее опубликованный каталог; действующий release сохранён: ${message}\n`,
+    );
+  }
 }
 
 async function activateRelease(releaseDirectory: string, uploadId: string): Promise<void> {

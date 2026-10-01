@@ -6,6 +6,7 @@ const priceUnitSuffix: Record<PriceUnit, string> = {
   ton: '/т',
   piece: '/шт',
   meter: '/м',
+  kilogram: '/кг',
   other: '',
 };
 
@@ -18,6 +19,7 @@ const quantityUnitSuffix: Record<PriceUnit, string> = {
   ton: 'т',
   piece: 'шт',
   meter: 'м',
+  kilogram: 'кг',
   other: '',
 };
 

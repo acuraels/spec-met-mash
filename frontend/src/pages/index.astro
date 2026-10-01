@@ -17,7 +17,9 @@ const slides = [
 
 const featuredProducts = catalog.products
   .filter((product) => (
-    product.priceUnit === 'ton'
+    product.status === 'in_stock'
+    && product.quantityUnit === 'ton'
+    && product.priceUnit === 'ton'
     && product.categorySlug !== 'svarochnye-materialy'
     && product.quantityTotal !== null
     && product.quantityTotal > 0
@@ -83,7 +85,7 @@ const featuredImage = getProductImage;
               <p>{product.category}</p>
               <h3><a href={withBase(`catalog/${product.slug}/`)}>{product.name}</a></h3>
               <dl>
-                <div><dt>Остаток</dt><dd>{formatQuantity(product.quantityTotal, product.priceUnit)}</dd></div>
+                <div><dt>Остаток</dt><dd>{formatQuantity(product.quantityTotal, product.quantityUnit)}</dd></div>
                 <div><dt>Склад</dt><dd>{formatLocations(product.lots) || '—'}</dd></div>
               </dl>
               <strong>{formatPriceRange(product.priceMin, product.priceMax, product.priceUnit)}</strong>

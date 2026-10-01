@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { siteConfig } from '../config/site';
 import HeaderNav from '../components/islands/HeaderNav';
 import Footer from '../components/Footer.astro';
+import CookieNotice from '../components/CookieNotice.astro';
 import { catalog } from '../data/catalog';
 import { serializeJsonLd } from '../lib/jsonLd';
 
@@ -141,5 +142,6 @@ const siteSchema = {
       <slot />
     </main>
     <Footer />
+    <CookieNotice />
   </body>
 </html>

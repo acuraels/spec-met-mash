@@ -13,11 +13,17 @@ const expectedRobots = indexable ? 'index, follow' : 'noindex, nofollow';
 const categorySlugs = new Set([
   'kotelnye-truby',
   'besshovnye-truby',
+  'elektrosvarnye-truby',
+  'profilnye-truby',
   'listovoy-prokat',
+  'lenta-i-polosa',
   'sortovoy-metalloprokat',
-  'krany-i-klapany',
-  'oborudovanie',
+  'detali-truboprovodov',
   'svarochnye-materialy',
+  'krepezh',
+  'truboprovodnaya-armatura',
+  'oborudovanie',
+  'prochee',
 ]);
 const errors = [];
 

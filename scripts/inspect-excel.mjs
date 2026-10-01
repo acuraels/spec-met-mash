@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import * as XLSX from 'xlsx';
 
 const inputArgument = process.argv.slice(2).find((argument) => !argument.startsWith('--'));
-const inputPath = resolve(inputArgument ?? 'frontend/public/price-august.xls');
+const inputPath = resolve(inputArgument ?? 'frontend/public/september-price-final.xlsx');
 const includeAllRows = process.argv.includes('--all');
 const outlineOnly = process.argv.includes('--outline');
 const workbook = XLSX.read(readFileSync(inputPath), { cellDates: true });

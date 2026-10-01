@@ -21,7 +21,7 @@ const environmentSchema = z.object({
   UPLOAD_DIR: z.string().default('/srv/uploads'),
   SITE_ROOT: z.string().default('/srv/site'),
   APP_ROOT: z.string().optional(),
-  PRICE_FILE: z.string().default('price-current.xls'),
+  PRICE_FILE: z.string().default('price-current.xlsx'),
 });
 
 const parsed = environmentSchema.parse(process.env);

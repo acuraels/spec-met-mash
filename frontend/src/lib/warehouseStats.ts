@@ -26,13 +26,13 @@ export function buildWarehouseStats(catalog: Catalog): WarehouseStats[] {
 
         productIds.add(product.id);
         if (lot.quantityValue === null) return;
-        if (lot.priceUnit === 'ton') {
+        if (lot.quantityUnit === 'ton') {
           tonnage += lot.quantityValue;
           const categoryValues = tonneLotsByCategory.get(product.categorySlug) ?? [];
           categoryValues.push(lot.quantityValue);
           tonneLotsByCategory.set(product.categorySlug, categoryValues);
         }
-        if (lot.priceUnit === 'piece') pieceCount += lot.quantityValue;
+        if (lot.quantityUnit === 'piece') pieceCount += lot.quantityValue;
       });
     });
 
