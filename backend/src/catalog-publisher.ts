@@ -166,12 +166,31 @@ async function removeOldReleases(releasesDirectory: string, activeRelease: strin
   const entries = await readdir(releasesDirectory, { withFileTypes: true });
   const catalogReleases = entries
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('catalog-'))
-    .sort((left, right) => right.name.localeCompare(left.name));
+    .map((entry) => ({
+      path: join(releasesDirectory, entry.name),
+      timestamp: releaseTimestamp(entry.name),
+    }))
+    .sort((left, right) => right.timestamp - left.timestamp || right.path.localeCompare(left.path));
 
-  for (const entry of catalogReleases.slice(5)) {
-    const path = join(releasesDirectory, entry.name);
-    if (path !== activeRelease) await rm(path, { recursive: true, force: true });
+  const retained = new Set<string>();
+  if (catalogReleases.some((release) => release.path === activeRelease)) {
+    retained.add(activeRelease);
   }
+  for (const release of catalogReleases) {
+    if (retained.size >= 5) break;
+    retained.add(release.path);
+  }
+
+  for (const release of catalogReleases) {
+    if (!retained.has(release.path)) {
+      await rm(release.path, { recursive: true, force: true });
+    }
+  }
+}
+
+function releaseTimestamp(name: string): number {
+  const timestamp = name.match(/-(\d{13})$/)?.[1];
+  return timestamp ? Number(timestamp) : 0;
 }
 
 async function run(command: string, args: string[], environment: NodeJS.ProcessEnv): Promise<void> {
