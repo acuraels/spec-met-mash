@@ -11,7 +11,7 @@ import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
 import { parseExcelCatalog } from '@spec-met-mash/catalog';
-import { publishCatalog, refreshPublishedCatalogIfRequired } from './catalog-publisher.js';
+import { PublicationInProgressError, publishCatalog, refreshPublishedCatalogIfRequired } from './catalog-publisher.js';
 import { config } from './config.js';
 import { audit, closeDatabase, db, migrateDatabase } from './db.js';
 import {
@@ -48,7 +48,7 @@ await app.register(helmet, {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:'],
-      scriptSrc: ["'none'"],
+      scriptSrc: ["'self'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
@@ -198,6 +198,10 @@ app.post<{ Params: { id: string } }>('/admin/uploads/:id/publish', async (reques
     await publishCatalog(request.params.id, auth.user.id, request.ip);
     return reply.redirect('/admin/?notice=published', 303);
   } catch (error) {
+    if (error instanceof PublicationInProgressError) {
+      request.log.warn({ uploadId: request.params.id }, 'Catalog publication already in progress');
+      return reply.redirect('/admin/', 303);
+    }
     request.log.error(error, 'Catalog publication failed');
     return reply.redirect('/admin/?error=publish_failed', 303);
   }

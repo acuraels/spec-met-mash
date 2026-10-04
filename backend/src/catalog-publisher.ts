@@ -7,6 +7,13 @@ import { audit, db } from './db.js';
 
 const publishLockId = 2_026_091_801;
 
+export class PublicationInProgressError extends Error {
+  constructor() {
+    super('Другая публикация уже выполняется. Повторите попытку через минуту.');
+    this.name = 'PublicationInProgressError';
+  }
+}
+
 type UploadRecord = {
   id: string;
   storage_path: string;
@@ -23,10 +30,11 @@ export async function publishCatalog(
 ): Promise<void> {
   const client = await db.connect();
   let locked = false;
+  let startedPublishing = false;
   try {
     const lock = await client.query<{ locked: boolean }>('SELECT pg_try_advisory_lock($1) AS locked', [publishLockId]);
     locked = lock.rows[0]?.locked ?? false;
-    if (!locked) throw new Error('Другая публикация уже выполняется. Повторите попытку через минуту.');
+    if (!locked) throw new PublicationInProgressError();
 
     const result = await client.query<UploadRecord>(
       `SELECT id, storage_path, original_name, status, created_by
@@ -43,6 +51,7 @@ export async function publishCatalog(
       `UPDATE catalog_uploads SET status = 'publishing', error_message = NULL WHERE id = $1`,
       [uploadId],
     );
+    startedPublishing = true;
 
     const catalog = parseExcelCatalog(upload.storage_path, { updatedAt: new Date() });
     const releaseName = `catalog-${upload.id}-${Date.now()}`;
@@ -87,7 +96,7 @@ export async function publishCatalog(
     await client.query(
       `UPDATE catalog_uploads
           SET status = 'published', published_at = now(), release_path = $2,
-              product_count = $3, category_count = $4, summary = $5
+              product_count = $3, category_count = $4, summary = $5, error_message = NULL
         WHERE id = $1`,
       [
         upload.id,
@@ -101,11 +110,13 @@ export async function publishCatalog(
     await removeOldReleases(releasesDirectory, releaseDirectory);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Неизвестная ошибка публикации.';
-    await db.query(
-      `UPDATE catalog_uploads SET status = 'failed', error_message = $2
-        WHERE id = $1 AND status = 'publishing'`,
-      [uploadId, message.slice(0, 2000)],
-    );
+    if (startedPublishing) {
+      await db.query(
+        `UPDATE catalog_uploads SET status = 'failed', error_message = $2
+          WHERE id = $1 AND status = 'publishing'`,
+        [uploadId, message.slice(0, 2000)],
+      );
+    }
     throw error;
   } finally {
     if (locked) await client.query('SELECT pg_advisory_unlock($1)', [publishLockId]);
