@@ -10,21 +10,6 @@ const siteUrl = process.env.SITE_URL ?? 'https://smetmash.ru';
 const basePath = normalizeBase(process.env.BASE_PATH ?? '/');
 const indexable = process.env.SITE_INDEXABLE !== 'false';
 const expectedRobots = indexable ? 'index, follow' : 'noindex, nofollow';
-const categorySlugs = new Set([
-  'kotelnye-truby',
-  'besshovnye-truby',
-  'elektrosvarnye-truby',
-  'profilnye-truby',
-  'listovoy-prokat',
-  'lenta-i-polosa',
-  'sortovoy-metalloprokat',
-  'detali-truboprovodov',
-  'svarochnye-materialy',
-  'krepezh',
-  'truboprovodnaya-armatura',
-  'oborudovanie',
-  'prochee',
-]);
 const errors = [];
 
 for (const requiredFile of ['robots.txt', 'sitemap.xml', 'site.webmanifest']) {
@@ -38,11 +23,11 @@ const pages = [...walk(distDirectory)]
   .filter((file) => extname(file) === '.html')
   .map(readPage);
 const catalogPages = pages.filter(({ route }) => route.startsWith('catalog/') && route !== 'catalog/');
-const productPages = catalogPages.filter(({ slug }) => !categorySlugs.has(slug));
-const categoryPages = catalogPages.filter(({ slug }) => categorySlugs.has(slug));
+const productPages = catalogPages.filter((page) => hasSchemaType(page, 'Product'));
+const categoryPages = catalogPages.filter((page) => hasSchemaType(page, 'CollectionPage'));
 
-if (categoryPages.length !== categorySlugs.size) {
-  errors.push(`Expected ${categorySlugs.size} category pages, found ${categoryPages.length}.`);
+if (productPages.length + categoryPages.length !== catalogPages.length) {
+  errors.push('Every catalog page must contain Product or CollectionPage structured data.');
 }
 
 if (!manifest.name || !manifest.short_name || !Array.isArray(manifest.icons) || manifest.icons.length === 0) {
@@ -132,6 +117,10 @@ function readPage(file) {
     jsonLd: [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((match) => match[1]),
     expectedUrl: new URL(`${basePath}${route}`, siteUrl).toString(),
   };
+}
+
+function hasSchemaType(page, type) {
+  return page.jsonLd.some((json) => json.includes(`"@type":"${type}"`));
 }
 
 function routeFromFile(file) {
